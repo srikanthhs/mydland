@@ -267,6 +267,7 @@ table.dt tbody tr:hover .sticky-col3{background:#f0f6ff}
     <a class="nav-item" onclick="qFilter('waste','ua-waste',this)"><span class="material-icons">radio_button_unchecked</span><span class="lbl">UA.Waste (UnAssessed)</span></a>
 
     <div class="sb-sec" style="margin-top:6px">DEVELOPMENT</div>
+    <a class="nav-item" onclick="qFilter('dev','all',this)"><span class="material-icons">layers</span><span class="lbl">All Development</span></a>
     <a class="nav-item" onclick="qFilter('dev','dev',this)"><span class="material-icons">construction</span><span class="lbl">Developed</span></a>
     <a class="nav-item" onclick="qFilter('dev','undeve',this)"><span class="material-icons">pending</span><span class="lbl">Undeveloped</span></a>
 
@@ -718,7 +719,7 @@ const SUB_SORT = {
   'pork-n-pork':'nPoramboke','pork-assessed-p':'assessedP',
   'settle-natham':'natham','settle-n-manai':'nManai','settle-ry-manai':'ryManai',
   'waste-a-waste':'aWaste','waste-ua-waste':'uaWaste',
-  'dev-dev':'dev','dev-undeve':'undeve',
+  'dev-all':'dev','dev-dev':'dev','dev-undeve':'undeve',
 };
 const LABELS = {
   'wet-all':'Wet Land — All Villages','wet-w-assessed':'Wet Land — W.Assessed','wet-w-unassessed':'Wet Land — W.UnAssessed','wet-ry-nanjai':'Wet Land — RY.Nanjai',
@@ -727,7 +728,7 @@ const LABELS = {
   'pork-all':'Poramboke — All Villages','pork-n-pork':'Poramboke — N.Poramboke','pork-assessed-p':'Poramboke — Assessed',
   'settle-all':'Settlement — All Villages','settle-natham':'Settlement — Natham','settle-n-manai':'Settlement — N.Manai','settle-ry-manai':'Settlement — RY.Manai',
   'waste-all':'Waste Land — All Villages','waste-a-waste':'Waste Land — A.Waste','waste-ua-waste':'Waste Land — UA.Waste',
-  'dev-dev':'Development — Developed','dev-undeve':'Development — Undeveloped',
+  'dev-all':'Development — All Villages','dev-dev':'Development — Developed','dev-undeve':'Development — Undeveloped',
 };
 
 // Called by every sidebar filter link
@@ -778,7 +779,7 @@ function renderOverview(){
     <div class="stat-card pork" onclick="qFilter('pork','all',null)"><div class="si pork"><span class="material-icons">terrain</span></div><div class="sv">${Math.round(totP).toLocaleString()}</div><div class="sl">Poramboke</div><div class="ss">${pct(totP,grand)}% of total</div></div>
     <div class="stat-card settle" onclick="qFilter('settle','all',null)"><div class="si settle"><span class="material-icons">location_city</span></div><div class="sv">${Math.round(totS).toLocaleString()}</div><div class="sl">Settlement (நத்தம்)</div><div class="ss">Natham + Manai</div></div>
     <div class="stat-card waste" onclick="qFilter('waste','all',null)"><div class="si waste"><span class="material-icons">delete_outline</span></div><div class="sv">${Math.round(totWst).toLocaleString()}</div><div class="sl">Waste Land</div><div class="ss">Assessed + UnAssessed</div></div>
-    <div class="stat-card dev" onclick="qFilter('dev','dev',null)"><div class="si dev"><span class="material-icons">construction</span></div><div class="sv">${Math.round(totDv).toLocaleString()}</div><div class="sl">Development</div><div class="ss">Dev. + Un-deve.</div></div>
+    <div class="stat-card dev" onclick="qFilter('dev','all',null)"><div class="si dev"><span class="material-icons">construction</span></div><div class="sv">${Math.round(totDv).toLocaleString()}</div><div class="sl">Development</div><div class="ss">Dev. + Un-deve.</div></div>
     <div class="stat-card grey"><div class="si grey"><span class="material-icons">map</span></div><div class="sv">${Math.round(grand).toLocaleString()}</div><div class="sl">Grand Total (Ha)</div><div class="ss">All 17 land types</div></div>
     <div class="stat-card grey" onclick="showView('villages',null)"><div class="si grey"><span class="material-icons">grain</span></div><div class="sv">${rows.filter(r=>totalAll(r)>0).length}</div><div class="sl">Active Villages</div><div class="ss">${rows.length} total listed</div></div>
   `;
@@ -846,9 +847,6 @@ function renderTable(){
   const q=(document.getElementById('tbl-search').value||'').toLowerCase();
   if(q)rows=rows.filter(r=>(r.village||'').toLowerCase().includes(q)||(r.taluk||'').toLowerCase().includes(q));
 
-  // Dominant chip
-  if(activeChip!=='All')rows=rows.filter(r=>dominant(r)===activeChip);
-
   // Quick nav filter
   if(activeQuick){
     const {grp,sub}=activeQuick;
@@ -872,13 +870,17 @@ function renderTable(){
     else if(grp==='waste'&&sub==='all')rows=rows.filter(r=>totalWaste(r)>0);
     else if(grp==='waste'&&sub==='a-waste')rows=rows.filter(r=>r.aWaste>0);
     else if(grp==='waste'&&sub==='ua-waste')rows=rows.filter(r=>r.uaWaste>0);
+    else if(grp==='dev'&&sub==='all')rows=rows.filter(r=>totalDev(r)>0);
     else if(grp==='dev'&&sub==='dev')rows=rows.filter(r=>r.dev>0);
     else if(grp==='dev'&&sub==='undeve')rows=rows.filter(r=>r.undeve>0);
   }
 
   // Advanced filters
   const fdom=document.getElementById('f-dom').value;
-  if(fdom!=='all')rows=rows.filter(r=>dominant(r)===fdom);
+  if(fdom!=='all'){activeChip='All';rows=rows.filter(r=>dominant(r)===fdom);}
+
+  // Dominant chip (only applies when f-dom is 'all')
+  if(fdom==='all'&&activeChip!=='All')rows=rows.filter(r=>dominant(r)===activeChip);
 
   const fsz=document.getElementById('f-size').value;
   if(fsz!=='all')rows=rows.filter(r=>{const t=totalAll(r);return fsz==='small'?t<150:fsz==='med'?t>=150&&t<=350:t>350;});
@@ -895,7 +897,7 @@ function renderTable(){
   const fass=document.getElementById('f-assessed').value;
   if(fass!=='all')rows=rows.filter(r=>{
     const t=totalAll(r); if(!t)return false;
-    if(fass==='w-assessed')return r.wAssessed/totalWet(r)>=0.65;
+    if(fass==='w-assessed')return totalWet(r)>0&&r.wAssessed/totalWet(r)>=0.65;
     if(fass==='d-assessed')return totalDry(r)>0&&r.dAssessed/totalDry(r)>=0.35;
     if(fass==='unassessed')return r.wUnAssessed>0||r.dUnAssessed>0||r.uaWaste>0;
     return true;
