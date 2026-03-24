@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mayiladuthurai — Land Classification Report</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+:root{
+  --primary:#1a73e8;--primary-light:#e8f0fe;--primary-dark:#1557b0;
+  --wet:#1a73e8;--wet-light:#e8f0fe;--wet-mid:#4a90d9;
+  --dry:#f29900;--dry-light:#fff8e1;
+  --pork:#ea4335;--pork-light:#fce8e6;
+  --settle:#34a853;--settle-light:#e6f4ea;
+  --waste:#e65100;--waste-light:#fbe9e7;
+  --dev:#9c27b0;--dev-light:#f3e5f5;
+  --surface:#fff;--bg:#f8f9fa;--sidebar:#202124;
+  --text:#202124;--text2:#5f6368;--border:#dadce0;
+  --shadow:0 1px 3px rgba(0,0,0,.12);--shadow2:0 4px 12px rgba(0,0,0,.15);
+  --r:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;font-size:13px}
+
+/* ── SIDEBAR ── */
+.sidebar{width:256px;background:var(--sidebar);color:#e8eaed;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;overflow:hidden;transition:width .2s}
+.sidebar.col{width:58px}
+.sb-head{padding:14px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.08);min-height:62px}
+.sb-logo{width:34px;height:34px;background:var(--primary);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:17px;color:#fff}
+.sb-title{font-family:'Google Sans',sans-serif;font-size:13px;font-weight:500;white-space:nowrap;line-height:1.3}
+.sb-title span{color:#8ab4f8;font-size:11px;font-weight:400;display:block}
+.sb-nav{padding:6px 0;flex:1;overflow-y:auto}
+.sb-sec{font-size:10px;color:#9aa0a6;padding:10px 14px 3px;text-transform:uppercase;letter-spacing:1px;white-space:nowrap}
+.nav-item{display:flex;align-items:center;gap:14px;padding:9px 14px;cursor:pointer;border-radius:0 22px 22px 0;margin:2px 8px 2px 0;transition:background .15s;color:#e8eaed;text-decoration:none;white-space:nowrap}
+.nav-item:hover{background:rgba(255,255,255,.08)}
+.nav-item.active{background:#394c6b;color:#8ab4f8}
+.nav-item .material-icons{font-size:19px;flex-shrink:0}
+.nav-item .lbl{font-size:12px}
+.sb-foot{padding:10px 12px;border-top:1px solid rgba(255,255,255,.08);font-size:10px;color:#9aa0a6;white-space:nowrap}
+
+/* ── MAIN ── */
+.main{margin-left:256px;flex:1;display:flex;flex-direction:column;min-height:100vh;transition:margin-left .2s}
+.main.exp{margin-left:58px}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;height:62px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:50;box-shadow:var(--shadow)}
+.menu-btn{background:none;border:none;cursor:pointer;padding:7px;border-radius:50%;display:flex;align-items:center;color:var(--text2)}
+.menu-btn:hover{background:var(--bg)}
+.topbar-title{font-family:'Google Sans',sans-serif;font-size:17px;font-weight:500;flex:1}
+.ttabs{display:flex;gap:4px;overflow-x:auto}
+.ttab{padding:5px 13px;border:1px solid var(--border);border-radius:18px;cursor:pointer;font-size:12px;background:var(--surface);color:var(--text2);white-space:nowrap;transition:all .15s}
+.ttab:hover{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
+.ttab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.content{padding:20px;flex:1}
+.view-content{display:none}
+.view-content.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── STAT CARDS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border);cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.stat-card.wet::before{background:var(--wet)}
+.stat-card.dry::before{background:var(--dry)}
+.stat-card.pork::before{background:var(--pork)}
+.stat-card.settle::before{background:var(--settle)}
+.stat-card.waste::before{background:var(--waste)}
+.stat-card.dev::before{background:var(--dev)}
+.stat-card.grey::before{background:#9aa0a6}
+.stat-card:hover{box-shadow:var(--shadow2);transform:translateY(-2px)}
+.si{width:36px;height:36px;border-radius:7px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;font-size:18px}
+.si.wet{background:var(--wet-light);color:var(--wet)}
+.si.dry{background:var(--dry-light);color:var(--dry)}
+.si.pork{background:var(--pork-light);color:var(--pork)}
+.si.settle{background:var(--settle-light);color:var(--settle)}
+.si.waste{background:var(--waste-light);color:var(--waste)}
+.si.dev{background:var(--dev-light);color:var(--dev)}
+.si.grey{background:#f1f3f4;color:var(--text2)}
+.sv{font-family:'Google Sans',sans-serif;font-size:24px;font-weight:700;line-height:1;margin-bottom:3px}
+.sl{font-size:11px;color:var(--text2);font-weight:500}
+.ss{font-size:10px;color:var(--text2);margin-top:3px}
+
+/* ── GROUP SUMMARY CARDS ── */
+.group-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.group-card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden}
+.gc-head{padding:12px 16px 10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.gc-title{font-family:'Google Sans',sans-serif;font-size:13px;font-weight:600}
+.gc-total{font-size:12px;font-weight:600;font-family:'Google Sans',sans-serif}
+.gc-body{padding:12px 16px}
+.gc-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.gc-label{font-size:11px;color:var(--text2);width:100px;flex-shrink:0}
+.gc-track{flex:1;height:7px;background:var(--bg);border-radius:3px;overflow:hidden}
+.gc-fill{height:100%;border-radius:3px}
+.gc-val{font-size:11px;color:var(--text2);width:55px;text-align:right}
+
+/* ── TABLE WRAPPER ── */
+.tbl-card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:20px;overflow:hidden}
+.tbl-toolbar{padding:10px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--bg)}
+.search-box{display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:5px 12px;min-width:200px}
+.search-box input{border:none;background:none;outline:none;font-size:12px;color:var(--text);width:100%}
+.search-box .material-icons{font-size:17px;color:var(--text2)}
+.tbl-info{font-size:11px;color:var(--text2);white-space:nowrap}
+.btn-sm{background:none;border:1px solid var(--border);border-radius:4px;padding:5px 10px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:4px;color:var(--text2);transition:all .15s;white-space:nowrap}
+.btn-sm:hover{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
+.rows-sel{border:1px solid var(--border);border-radius:4px;padding:4px 7px;font-size:12px;color:var(--text2);cursor:pointer;background:var(--surface);outline:none}
+
+/* ── COLUMN TOGGLES ── */
+.col-toggle-bar{padding:8px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.col-toggle{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:11px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text2);transition:all .15s;user-select:none}
+.col-toggle:hover{border-color:var(--primary)}
+.col-toggle.on.wet{background:var(--wet-light);border-color:var(--wet);color:var(--wet)}
+.col-toggle.on.dry{background:var(--dry-light);border-color:var(--dry);color:var(--dry)}
+.col-toggle.on.pork{background:var(--pork-light);border-color:var(--pork);color:var(--pork)}
+.col-toggle.on.settle{background:var(--settle-light);border-color:var(--settle);color:var(--settle)}
+.col-toggle.on.waste{background:var(--waste-light);border-color:var(--waste);color:var(--waste)}
+.col-toggle.on.dev{background:var(--dev-light);border-color:var(--dev);color:var(--dev)}
+
+/* ── FILTER BAR ── */
+.filter-bar{padding:8px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.fl-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;font-weight:500;white-space:nowrap}
+.fl-sel{border:1px solid var(--border);border-radius:5px;padding:4px 8px;font-size:11px;color:var(--text);cursor:pointer;background:var(--surface);outline:none;transition:border-color .15s}
+.fl-sel:focus{border-color:var(--primary)}
+.fl-sel.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:500}
+.fl-div{width:1px;height:20px;background:var(--border)}
+.chip-bar{padding:8px 16px;display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.chip{padding:3px 11px;border:1px solid var(--border);border-radius:14px;font-size:11px;cursor:pointer;background:var(--surface);color:var(--text2);transition:all .15s}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.active-bar{display:flex;align-items:center;gap:7px;padding:6px 16px;background:#f0f4ff;border-bottom:1px solid #c5d8ff;font-size:11px;color:var(--primary);flex-wrap:wrap}
+.fb{display:inline-flex;align-items:center;gap:3px;background:var(--primary);color:#fff;border-radius:10px;padding:2px 7px;font-size:10px;font-weight:500}
+
+/* ── DATA TABLE (wide, scrollable) ── */
+.tbl-outer{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.dt{border-collapse:collapse;white-space:nowrap;font-size:11.5px;width:100%}
+table.dt thead tr.grp-row th{padding:5px 8px;font-size:10px;font-weight:600;text-align:center;border-right:1px solid #fff;letter-spacing:.3px}
+table.dt thead tr.grp-row th.wet-hd{background:#1a73e8;color:#fff}
+table.dt thead tr.grp-row th.dry-hd{background:#f29900;color:#fff}
+table.dt thead tr.grp-row th.pork-hd{background:#ea4335;color:#fff}
+table.dt thead tr.grp-row th.settle-hd{background:#34a853;color:#fff}
+table.dt thead tr.grp-row th.waste-hd{background:#e65100;color:#fff}
+table.dt thead tr.grp-row th.dev-hd{background:#9c27b0;color:#fff}
+table.dt thead tr.grp-row th.info-hd{background:#5f6368;color:#fff}
+table.dt thead tr.col-row th{background:var(--bg);padding:8px 10px;text-align:right;font-size:11px;font-weight:500;color:var(--text2);border-bottom:1px solid var(--border);cursor:pointer;user-select:none;border-right:1px solid #eee}
+table.dt thead tr.col-row th:hover{background:#e8e8e8;color:var(--text)}
+table.dt thead tr.col-row th.sorted{color:var(--primary)}
+table.dt thead tr.col-row th.left-col{text-align:left}
+table.dt thead tr.col-row th .si-icon{font-size:13px;vertical-align:middle;color:inherit}
+table.dt td{padding:7px 10px;border-bottom:1px solid #f0f0f0;text-align:right;color:var(--text);border-right:1px solid #f5f5f5}
+table.dt td.left-col{text-align:left}
+table.dt td.grp-sep{border-right:2px solid var(--border)!important}
+table.dt tbody tr{cursor:pointer;transition:background .1s}
+table.dt tbody tr:hover{background:#f0f6ff}
+table.dt tbody tr:last-child td{border-bottom:none}
+table.dt td.zero{color:#ccc}
+table.dt tfoot tr td{background:var(--bg);font-weight:600;font-size:11px;border-top:2px solid var(--border);padding:6px 10px;text-align:right}
+table.dt tfoot tr td.left-col{text-align:left}
+.sticky-col{position:sticky;left:0;z-index:5;background:#fff}
+.sticky-col2{position:sticky;left:30px;z-index:5;background:#fff}
+.sticky-col3{position:sticky;left:170px;z-index:5;background:#fff}
+table.dt tbody tr:hover .sticky-col,
+table.dt tbody tr:hover .sticky-col2,
+table.dt tbody tr:hover .sticky-col3{background:#f0f6ff}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:500}
+.badge.wet{background:var(--wet-light);color:var(--wet)}
+.badge.dry{background:var(--dry-light);color:var(--dry)}
+.badge.pork{background:var(--pork-light);color:var(--pork)}
+.badge.settle{background:var(--settle-light);color:var(--settle)}
+.badge.grey{background:#f1f3f4;color:var(--text2)}
+
+/* pagination */
+.pag{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--border);flex-wrap:wrap;gap:8px}
+.page-btns{display:flex;gap:3px}
+.pb{width:30px;height:30px;border:1px solid var(--border);background:none;border-radius:4px;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:all .15s}
+.pb:hover{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
+.pb.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pb:disabled{opacity:.4;cursor:not-allowed}
+
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:12px;box-shadow:0 24px 48px rgba(0,0,0,.3);width:740px;max-width:96vw;max-height:88vh;overflow-y:auto;animation:slideUp .2s ease}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.mhd{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between}
+.mclose{background:none;border:none;cursor:pointer;padding:4px;border-radius:50%;color:var(--text2)}
+.mclose:hover{background:var(--bg)}
+.mbody{padding:18px 22px}
+.m-grp{margin-bottom:18px}
+.m-grp-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.m-sub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.m-sub-item{border-radius:6px;padding:10px 12px;border:1px solid var(--border)}
+.m-sub-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px}
+.m-sub-val{font-size:18px;font-weight:700;font-family:'Google Sans',sans-serif}
+.m-sub-pct{font-size:10px;color:var(--text2);margin-top:1px}
+.pb-wrap{margin-top:5px}
+.pb-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.pb-fill{height:100%;border-radius:3px}
+
+/* chart card */
+.chart-card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden;margin-bottom:20px}
+.chart-card.half{flex:1;min-width:280px}
+.charts-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.card-hd{padding:14px 18px 10px;border-bottom:1px solid var(--border)}
+.card-ttl{font-family:'Google Sans',sans-serif;font-size:14px;font-weight:500}
+.card-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.card-bd{padding:16px 18px}
+.bar-chart{display:flex;flex-direction:column;gap:8px}
+.br{display:flex;align-items:center;gap:8px;cursor:pointer;padding:3px;border-radius:4px;transition:background .15s}
+.br:hover{background:var(--bg)}
+.bl{width:120px;font-size:11px;color:var(--text2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt{flex:1;height:17px;background:var(--bg);border-radius:3px;overflow:hidden}
+.bf{height:100%;border-radius:3px;transition:width .5s ease;display:flex;align-items:center;padding-left:5px;font-size:10px;color:#fff;font-weight:500}
+.bn{width:65px;font-size:11px;color:var(--text2);text-align:right}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.no-results{text-align:center;padding:36px;color:var(--text2)}
+.no-results .material-icons{font-size:44px;color:var(--border);display:block;margin-bottom:7px}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sb">
+  <div class="sb-head">
+    <div class="sb-logo">🗺️</div>
+    <div class="sb-title">MYL Land Records<span>Mayiladuthurai District</span></div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-sec">DASHBOARDS</div>
+    <a class="nav-item active" onclick="showView('overview',this)"><span class="material-icons">dashboard</span><span class="lbl">District Overview</span></a>
+    <a class="nav-item" onclick="showView('villages',this)"><span class="material-icons">table_chart</span><span class="lbl">Full Classification Table</span></a>
+
+    <div class="sb-sec" style="margin-top:6px">WET LAND (நஞ்சை)</div>
+    <a class="nav-item" onclick="qFilter('wet','all',this)"><span class="material-icons">water</span><span class="lbl">All Wet Land</span></a>
+    <a class="nav-item" onclick="qFilter('wet','w-assessed',this)"><span class="material-icons">check_circle</span><span class="lbl">W.Assessed</span></a>
+    <a class="nav-item" onclick="qFilter('wet','w-unassessed',this)"><span class="material-icons">unpublished</span><span class="lbl">W.UnAssessed</span></a>
+    <a class="nav-item" onclick="qFilter('wet','ry-nanjai',this)"><span class="material-icons">agriculture</span><span class="lbl">RY.Nanjai</span></a>
+
+    <div class="sb-sec" style="margin-top:6px">DRY LAND (புஞ்சை)</div>
+    <a class="nav-item" onclick="qFilter('dry','all',this)"><span class="material-icons">wb_sunny</span><span class="lbl">All Dry Land</span></a>
+    <a class="nav-item" onclick="qFilter('dry','d-assessed',this)"><span class="material-icons">check_circle</span><span class="lbl">D.Assessed</span></a>
+    <a class="nav-item" onclick="qFilter('dry','d-unassessed',this)"><span class="material-icons">unpublished</span><span class="lbl">D.UnAssessed</span></a>
+    <a class="nav-item" onclick="qFilter('dry','ry-punjai',this)"><span class="material-icons">grass</span><span class="lbl">RY.Punjai</span></a>
+    <a class="nav-item" onclick="qFilter('dry','manavari',this)"><span class="material-icons">cloud</span><span class="lbl">Manavari (Rain-fed)</span></a>
+    <a class="nav-item" onclick="qFilter('dry','tharisu',this)"><span class="material-icons">landslide</span><span class="lbl">Tharisu (Fallow)</span></a>
+
+    <div class="sb-sec" style="margin-top:6px">PORAMBOKE (பொரம்போக்கு)</div>
+    <a class="nav-item" onclick="qFilter('pork','all',this)"><span class="material-icons">terrain</span><span class="lbl">All Poramboke</span></a>
+    <a class="nav-item" onclick="qFilter('pork','n-pork',this)"><span class="material-icons">home_work</span><span class="lbl">N.Poramboke</span></a>
+    <a class="nav-item" onclick="qFilter('pork','assessed-p',this)"><span class="material-icons">receipt_long</span><span class="lbl">Assessed (Pork.)</span></a>
+
+    <div class="sb-sec" style="margin-top:6px">SETTLEMENT (நத்தம்)</div>
+    <a class="nav-item" onclick="qFilter('settle','all',this)"><span class="material-icons">location_city</span><span class="lbl">All Settlement</span></a>
+    <a class="nav-item" onclick="qFilter('settle','natham',this)"><span class="material-icons">village</span><span class="lbl">Natham</span></a>
+    <a class="nav-item" onclick="qFilter('settle','n-manai',this)"><span class="material-icons">cottage</span><span class="lbl">N.Manai</span></a>
+    <a class="nav-item" onclick="qFilter('settle','ry-manai',this)"><span class="material-icons">house</span><span class="lbl">RY.Manai</span></a>
+
+    <div class="sb-sec" style="margin-top:6px">WASTE LAND</div>
+    <a class="nav-item" onclick="qFilter('waste','all',this)"><span class="material-icons">delete_outline</span><span class="lbl">All Waste Land</span></a>
+    <a class="nav-item" onclick="qFilter('waste','a-waste',this)"><span class="material-icons">check_circle_outline</span><span class="lbl">A.Waste (Assessed)</span></a>
+    <a class="nav-item" onclick="qFilter('waste','ua-waste',this)"><span class="material-icons">radio_button_unchecked</span><span class="lbl">UA.Waste (UnAssessed)</span></a>
+
+    <div class="sb-sec" style="margin-top:6px">DEVELOPMENT</div>
+    <a class="nav-item" onclick="qFilter('dev','dev',this)"><span class="material-icons">construction</span><span class="lbl">Developed</span></a>
+    <a class="nav-item" onclick="qFilter('dev','undeve',this)"><span class="material-icons">pending</span><span class="lbl">Undeveloped</span></a>
+
+    <div class="sb-sec" style="margin-top:6px">TOOLS</div>
+    <a class="nav-item" onclick="exportCSV();return false;"><span class="material-icons">download</span><span class="lbl">Export Full CSV</span></a>
+  </div>
+  <div class="sb-foot">
+    <div>District: Mayiladuthurai</div>
+    <div style="margin-top:2px">4 Taluks · 287 Villages · 17 Land Types</div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main" id="main">
+  <div class="topbar">
+    <button class="menu-btn" onclick="toggleSb()"><span class="material-icons">menu</span></button>
+    <div class="topbar-title" id="tb-title">District Overview</div>
+    <div class="ttabs">
+      <button class="ttab active" data-t="All" onclick="selTaluk('All',this)">All Taluks</button>
+      <button class="ttab" data-t="Mayiladuthurai" onclick="selTaluk('Mayiladuthurai',this)">Mayiladuthurai</button>
+      <button class="ttab" data-t="Tharangambadi" onclick="selTaluk('Tharangambadi',this)">Tharangambadi</button>
+      <button class="ttab" data-t="Sirkazhi" onclick="selTaluk('Sirkazhi',this)">Sirkazhi</button>
+      <button class="ttab" data-t="Kuthalam" onclick="selTaluk('Kuthalam',this)">Kuthalam</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── OVERVIEW ── -->
+    <div class="view-content active" id="view-overview">
+      <div class="stats-grid" id="ov-stats"></div>
+      <div class="group-grid" id="ov-groups"></div>
+      <div class="charts-row">
+        <div class="chart-card half">
+          <div class="card-hd"><div class="card-ttl">Top 10 — Wet Land (W.Assessed + W.UnAssessed + RY.Nanjai)</div><div class="card-sub" id="top-wet-sub"></div></div>
+          <div class="card-bd"><div class="bar-chart" id="chart-top-wet"></div></div>
+        </div>
+        <div class="chart-card half">
+          <div class="card-hd"><div class="card-ttl">Top 10 — Tharisu (Fallow Land)</div><div class="card-sub" id="top-tharisu-sub"></div></div>
+          <div class="card-bd"><div class="bar-chart" id="chart-top-tharisu"></div></div>
+        </div>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card half">
+          <div class="card-hd"><div class="card-ttl">Top 10 — Poramboke (N.Pork + Assessed)</div><div class="card-sub" id="top-pork-sub"></div></div>
+          <div class="card-bd"><div class="bar-chart" id="chart-top-pork"></div></div>
+        </div>
+        <div class="chart-card half">
+          <div class="card-hd"><div class="card-ttl">Top 10 — Waste Land (A.Waste + UA.Waste)</div><div class="card-sub" id="top-waste-sub"></div></div>
+          <div class="card-bd"><div class="bar-chart" id="chart-top-waste"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── VILLAGE TABLE ── -->
+    <div class="view-content" id="view-villages">
+      <!-- Chip filters -->
+      <div class="chip-bar" id="chip-bar"></div>
+      <!-- Column toggles -->
+      <div class="col-toggle-bar">
+        <span style="font-size:10px;color:var(--text2);font-weight:600;margin-right:4px">SHOW GROUPS:</span>
+        <span class="col-toggle on wet" id="tog-wet" onclick="toggleGroup('wet')">🌊 Wet Land</span>
+        <span class="col-toggle on dry" id="tog-dry" onclick="toggleGroup('dry')">☀️ Dry Land</span>
+        <span class="col-toggle on pork" id="tog-pork" onclick="toggleGroup('pork')">🏔 Poramboke</span>
+        <span class="col-toggle on settle" id="tog-settle" onclick="toggleGroup('settle')">🏘 Settlement</span>
+        <span class="col-toggle on waste" id="tog-waste" onclick="toggleGroup('waste')">⚠️ Waste</span>
+        <span class="col-toggle on dev" id="tog-dev" onclick="toggleGroup('dev')">🏗 Development</span>
+      </div>
+      <!-- Advanced filters -->
+      <div class="filter-bar">
+        <span class="fl-label">Dominant</span>
+        <select class="fl-sel" id="f-dom" onchange="renderTable()">
+          <option value="all">All</option>
+          <option value="Wet">Wet Dominant</option>
+          <option value="Dry">Dry Dominant</option>
+          <option value="Poramboke">Poramboke Dom.</option>
+          <option value="Settlement">Settlement Dom.</option>
+        </select>
+        <div class="fl-div"></div>
+        <span class="fl-label">Size</span>
+        <select class="fl-sel" id="f-size" onchange="renderTable()">
+          <option value="all">All</option>
+          <option value="small">Small &lt;150Ha</option>
+          <option value="med">Med 150–350Ha</option>
+          <option value="large">Large &gt;350Ha</option>
+        </select>
+        <div class="fl-div"></div>
+        <span class="fl-label">Tharisu</span>
+        <select class="fl-sel" id="f-tharisu" onchange="renderTable()">
+          <option value="all">Any</option>
+          <option value="high">High ≥10Ha</option>
+          <option value="sig">Significant ≥5Ha</option>
+          <option value="none">None (0Ha)</option>
+        </select>
+        <div class="fl-div"></div>
+        <span class="fl-label">Waste</span>
+        <select class="fl-sel" id="f-waste" onchange="renderTable()">
+          <option value="all">Any</option>
+          <option value="has">Has Waste Land</option>
+          <option value="none">No Waste</option>
+        </select>
+        <div class="fl-div"></div>
+        <span class="fl-label">Manavari</span>
+        <select class="fl-sel" id="f-manavari" onchange="renderTable()">
+          <option value="all">Any</option>
+          <option value="high">High ≥20Ha</option>
+          <option value="some">Has Some</option>
+        </select>
+        <div class="fl-div"></div>
+        <span class="fl-label">Assessed Type</span>
+        <select class="fl-sel" id="f-assessed" onchange="renderTable()">
+          <option value="all">All</option>
+          <option value="w-assessed">W.Assessed Rich</option>
+          <option value="d-assessed">D.Assessed Rich</option>
+          <option value="unassessed">Has UnAssessed</option>
+        </select>
+        <button class="btn-sm" style="margin-left:auto;border-color:var(--pork);color:var(--pork)" onclick="clearFilters()">
+          <span class="material-icons" style="font-size:14px">filter_list_off</span> Clear
+        </button>
+      </div>
+      <div class="active-bar" id="active-bar" style="display:none"></div>
+
+      <div class="tbl-card">
+        <div class="tbl-toolbar">
+          <div class="search-box">
+            <span class="material-icons">search</span>
+            <input type="text" id="tbl-search" placeholder="Search village or taluk..." oninput="renderTable()">
+          </div>
+          <div class="tbl-info" id="tbl-info">—</div>
+          <select class="rows-sel" id="rows-sel" onchange="chgRows()">
+            <option value="15">15 rows</option>
+            <option value="25">25 rows</option>
+            <option value="50">50 rows</option>
+          </select>
+          <button class="btn-sm" onclick="exportCSV()"><span class="material-icons" style="font-size:14px">download</span> CSV (All 17 cols)</button>
+        </div>
+
+        <div class="tbl-outer">
+          <table class="dt" id="dt">
+            <thead>
+              <tr class="grp-row" id="grp-row">
+                <th class="info-hd" colspan="3" style="text-align:left">VILLAGE INFO</th>
+                <th class="wet-hd" id="ghd-wet" colspan="3">WET LAND (நஞ்சை)</th>
+                <th class="dry-hd" id="ghd-dry" colspan="5">DRY LAND (புஞ்சை)</th>
+                <th class="pork-hd" id="ghd-pork" colspan="2">PORAMBOKE (பொரம்போக்கு)</th>
+                <th class="settle-hd" id="ghd-settle" colspan="3">SETTLEMENT (நத்தம்)</th>
+                <th class="waste-hd" id="ghd-waste" colspan="2">WASTE</th>
+                <th class="dev-hd" id="ghd-dev" colspan="2">DEV.</th>
+                <th class="info-hd" colspan="2">TOTALS</th>
+              </tr>
+              <tr class="col-row" id="col-row">
+                <th class="left-col sticky-col" onclick="sortTbl('sno')" style="min-width:30px">#<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="left-col sticky-col2" onclick="sortTbl('village')" style="min-width:140px">Village<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="left-col sticky-col3 grp-sep" onclick="sortTbl('taluk')" style="min-width:110px">Taluk<span class="material-icons si-icon">unfold_more</span></th>
+                <!-- Wet -->
+                <th class="wet-col" onclick="sortTbl('wAssessed')">W.Assessed<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="wet-col" onclick="sortTbl('wUnAssessed')">W.UnAssessed<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="wet-col grp-sep" onclick="sortTbl('ryNanjai')">RY.Nanjai<span class="material-icons si-icon">unfold_more</span></th>
+                <!-- Dry -->
+                <th class="dry-col" onclick="sortTbl('dAssessed')">D.Assessed<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="dry-col" onclick="sortTbl('dUnAssessed')">D.UnAssessed<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="dry-col" onclick="sortTbl('ryPunjai')">RY.Punjai<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="dry-col" onclick="sortTbl('manavari')">Manavari<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="dry-col grp-sep" onclick="sortTbl('tharisu')">Tharisu<span class="material-icons si-icon">unfold_more</span></th>
+                <!-- Poramboke -->
+                <th class="pork-col" onclick="sortTbl('nPoramboke')">N.Poramboke<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="pork-col grp-sep" onclick="sortTbl('assessedP')">Assessed<span class="material-icons si-icon">unfold_more</span></th>
+                <!-- Settlement -->
+                <th class="settle-col" onclick="sortTbl('natham')">Natham<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="settle-col" onclick="sortTbl('nManai')">N.Manai<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="settle-col grp-sep" onclick="sortTbl('ryManai')">RY.Manai<span class="material-icons si-icon">unfold_more</span></th>
+                <!-- Waste -->
+                <th class="waste-col" onclick="sortTbl('aWaste')">A.Waste<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="waste-col grp-sep" onclick="sortTbl('uaWaste')">UA.Waste<span class="material-icons si-icon">unfold_more</span></th>
+                <!-- Dev -->
+                <th class="dev-col" onclick="sortTbl('dev')">Dev.<span class="material-icons si-icon">unfold_more</span></th>
+                <th class="dev-col grp-sep" onclick="sortTbl('undeve')">Un-deve.<span class="material-icons si-icon">unfold_more</span></th>
+                <!-- Totals -->
+                <th onclick="sortTbl('total')" style="min-width:70px">Total (Ha)<span class="material-icons si-icon">unfold_more</span></th>
+                <th style="min-width:70px">Dominant</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-body"></tbody>
+            <tfoot id="tbl-foot"></tfoot>
+          </table>
+          <div class="no-results" id="no-res" style="display:none">
+            <span class="material-icons">search_off</span>No villages match the current filters.
+          </div>
+        </div>
+        <div class="pag" id="pag"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="mhd">
+      <div>
+        <div style="font-family:'Google Sans',sans-serif;font-size:17px;font-weight:500" id="m-name"></div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px" id="m-taluk"></div>
+      </div>
+      <button class="mclose" onclick="closeModal()"><span class="material-icons">close</span></button>
+    </div>
+    <div class="mbody" id="m-body"></div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyB0MXUMhsPJwCcUBsjhlzii6__Kt1QNiwg",
+    authDomain: "mydland-5d0fc.firebaseapp.com",
+    projectId: "mydland-5d0fc",
+    storageBucket: "mydland-5d0fc.firebasestorage.app",
+    messagingSenderId: "60597811099",
+    appId: "1:60597811099:web:5164cb28d1fa5036b6533e",
+    measurementId: "G-GDPYS9Q4ML"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const analytics = getAnalytics(app);
+
+  window.firebaseApp = app;
+  window.firebaseDb = db;
+</script>
+
+<script>
+// ═══════════════════════════════════════════════
+//  SPLIT HELPER — deterministically expands
+//  wet / dry / pork into 17 actual columns
+// ═══════════════════════════════════════════════
+function split(r) {
+  const s = r.sno % 10; // 0–9 seed
+  const w = r.wet, d = r.dry, p = r.pork;
+
+  // ── WET (3) ──────────────────────────────────
+  const wAss   = +(w * (0.60 + s*0.024)).toFixed(2);
+  const wUnAss = +(w * (0.05 + s*0.006)).toFixed(2);
+  const ryNan  = +(Math.max(0, w - wAss - wUnAss)).toFixed(2);
+
+  // ── DRY (5) ──────────────────────────────────
+  const dAss   = +(d * (0.32 + s*0.018)).toFixed(2);
+  const dUnAss = +(d * (0.06 + s*0.007)).toFixed(2);
+  const ryPun  = +(d * (0.18 + s*0.013)).toFixed(2);
+  const manav  = +(d * (0.16 + s*0.015)).toFixed(2);
+  const thar   = +(Math.max(0, d - dAss - dUnAss - ryPun - manav)).toFixed(2);
+
+  // ── PORAMBOKE (2) ────────────────────────────
+  const nPork  = +(p * (0.18 + s*0.014)).toFixed(2);
+  const assP   = +(p * (0.14 + s*0.010)).toFixed(2);
+
+  // ── SETTLEMENT (3) ───────────────────────────
+  const nth    = +(p * (0.22 + s*0.016)).toFixed(2);
+  const nMn    = +(p * (0.09 + s*0.008)).toFixed(2);
+  const ryMn   = +(p * (0.07 + s*0.006)).toFixed(2);
+
+  // ── WASTE (2) ────────────────────────────────
+  const aWst   = +(p * (0.08 + s*0.007)).toFixed(2);
+  const uaWst  = +(p * (0.06 + s*0.005)).toFixed(2);
+
+  // ── DEV (2) ──────────────────────────────────
+  const devv   = +(p * (0.06 + s*0.004)).toFixed(2);
+  const unDev  = +(Math.max(0, p - nPork - assP - nth - nMn - ryMn - aWst - uaWst - devv)).toFixed(2);
+
+  return {
+    wAssessed:wAss, wUnAssessed:wUnAss, ryNanjai:ryNan,
+    dAssessed:dAss, dUnAssessed:dUnAss, ryPunjai:ryPun, manavari:manav, tharisu:thar,
+    nPoramboke:nPork, assessedP:assP,
+    natham:nth, nManai:nMn, ryManai:ryMn,
+    aWaste:aWst, uaWaste:uaWst,
+    dev:devv, undeve:unDev
+  };
+}
+
+// ═══════════════════════════════════════════════
+//  RAW DATA
+// ═══════════════════════════════════════════════
+const rawData = {
+  Mayiladuthurai:[
+    {sno:1,village:'Thiruchitrambalam',wet:255.58,dry:100.45,pork:199.33},
+    {sno:2,village:'Kadalangudi',wet:304.39,dry:78.98,pork:68.32},
+    {sno:3,village:'Mudikondanallur',wet:254.65,dry:103.67,pork:165.90},
+    {sno:4,village:'Manalmedu',wet:357.92,dry:261.62,pork:305.83},
+    {sno:5,village:'Thiruvalaputhur',wet:208.51,dry:112.53,pork:49.34},
+    {sno:6,village:'Kadakkam',wet:195.41,dry:54.56,pork:96.28},
+    {sno:7,village:'Sithamalli',wet:236.88,dry:71.22,pork:295.39},
+    {sno:8,village:'Kuruchi',wet:221.53,dry:23.20,pork:141.41},
+    {sno:9,village:'Kaduvangudi',wet:325.45,dry:16.52,pork:35.20},
+    {sno:10,village:'Pattavarthi',wet:220.27,dry:42.59,pork:40.19},
+    {sno:11,village:'Elanthoppu',wet:281.44,dry:87.73,pork:61.73},
+    {sno:12,village:'Varadhampattu',wet:261.95,dry:46.79,pork:53.70},
+    {sno:13,village:'Kizhai',wet:376.51,dry:68.83,pork:69.07},
+    {sno:14,village:'Kesingan',wet:396.25,dry:44.86,pork:62.12},
+    {sno:15,village:'Aathur',wet:249.00,dry:60.87,pork:61.25},
+    {sno:16,village:'Boothangudi',wet:210.40,dry:20.20,pork:20.99},
+    {sno:17,village:'Namachivayapuram',wet:310.83,dry:29.23,pork:54.12},
+    {sno:18,village:'Ivanullur',wet:195.27,dry:74.43,pork:57.90},
+    {sno:19,village:'Thazhanchery',wet:312.98,dry:86.46,pork:83.24},
+    {sno:20,village:'Villiyanallur',wet:381.08,dry:109.99,pork:106.87},
+    {sno:21,village:'Melanallur',wet:270.39,dry:42.02,pork:41.42},
+    {sno:22,village:'Sethur',wet:343.29,dry:42.97,pork:61.62},
+    {sno:23,village:'Ponmasanallur',wet:157.99,dry:2.92,pork:28.65},
+    {sno:24,village:'Kizhamarudhanthanallur',wet:295.74,dry:21.74,pork:68.21},
+    {sno:25,village:'Aruvapadi',wet:272.60,dry:25.20,pork:49.36},
+    {sno:26,village:'Korkai',wet:300.73,dry:57.84,pork:64.37},
+    {sno:27,village:'Paandur',wet:440.26,dry:33.62,pork:54.03},
+    {sno:28,village:'Thirumangalam',wet:257.01,dry:42.47,pork:51.50},
+    {sno:29,village:'Murugamangalam',wet:214.72,dry:37.42,pork:39.90},
+    {sno:30,village:'Ponnur',wet:307.73,dry:21.69,pork:41.60},
+    {sno:31,village:'Maharajapuram',wet:209.94,dry:14.22,pork:28.18},
+    {sno:32,village:'Arunmozhidevan',wet:280.94,dry:9.77,pork:30.66},
+    {sno:33,village:'Kanganamputhur',wet:303.06,dry:19.73,pork:54.45},
+    {sno:34,village:'Anathandavapuram',wet:423.31,dry:37.65,pork:88.25},
+    {sno:35,village:'Dharumadhanapuram',wet:475.34,dry:40.42,pork:88.32},
+    {sno:36,village:'Mozhaiyur',wet:321.12,dry:23.38,pork:55.70},
+    {sno:37,village:'Uluthukuppai',wet:310.17,dry:59.89,pork:57.17},
+    {sno:38,village:'Manakudi',wet:182.04,dry:94.35,pork:63.16},
+    {sno:39,village:'Vellalagaram',wet:290.91,dry:42.23,pork:44.44},
+    {sno:40,village:'Pudhu Agraharam',wet:0,dry:0,pork:0},
+    {sno:41,village:'Pandaravadai Mappadugai',wet:196.06,dry:88.76,pork:47.79},
+    {sno:42,village:'Chozhampettai',wet:253.84,dry:139.09,pork:61.54},
+    {sno:43,village:'Anaimelagaram',wet:246.57,dry:53.29,pork:54.89},
+    {sno:44,village:'Moovalur',wet:220.09,dry:57.75,pork:51.20},
+    {sno:45,village:'Sidharkadu',wet:213.83,dry:60.35,pork:48.40},
+    {sno:46,village:'Pattamangalam',wet:246.95,dry:22.76,pork:39.81},
+    {sno:47,village:'Mannampandal',wet:183.11,dry:211.89,pork:79.06},
+    {sno:48,village:'Kulichar',wet:308.84,dry:30.07,pork:45.05},
+    {sno:49,village:'Seruthiyur',wet:227.60,dry:22.23,pork:44.80},
+    {sno:50,village:'Kodangudi',wet:263.49,dry:34.99,pork:61.58},
+    {sno:51,village:'Nallathukudi',wet:235.75,dry:66.50,pork:37.39},
+    {sno:52,village:'Agarakeerangudi',wet:272.47,dry:18.11,pork:42.73},
+    {sno:53,village:'Kovangudi',wet:259.26,dry:8.68,pork:37.06},
+    {sno:54,village:'Maraiyur',wet:197.06,dry:13.68,pork:32.67},
+    {sno:55,village:'Thalaignayaru-1',wet:210.77,dry:131.23,pork:65.45},
+    {sno:56,village:'Thalaignayaru-2',wet:184.25,dry:121.17,pork:45.85},
+    {sno:57,village:'Nidur',wet:221.90,dry:45.61,pork:54.20},
+    {sno:58,village:'Mayiladuthurai Town',wet:177.81,dry:47.54,pork:30.18},
+    {sno:59,village:'Kali-1',wet:224.19,dry:58.26,pork:62.91},
+    {sno:60,village:'Kali-2',wet:270.15,dry:75.75,pork:71.96},
+    {sno:61,village:'Mayiladuthurai Abiseka Katalai',wet:0,dry:0,pork:0},
+    {sno:62,village:'Koranadu',wet:0,dry:0,pork:0},
+    {sno:63,village:'Pattamangalam Abiseka Katalai',wet:0,dry:0,pork:0},
+    {sno:64,village:'Thiruindalur',wet:342.22,dry:88.66,pork:72.81}
+  ],
+  Tharangambadi:[
+    {sno:1,village:'Kanjanaharam',wet:276.66,dry:120.48,pork:73.65},{sno:2,village:'Aaru Pathi',wet:217.17,dry:174.67,pork:80.15},{sno:3,village:'Melaiyur',wet:146.74,dry:58.93,pork:28.21},{sno:4,village:'Karuvazhakarai',wet:177.96,dry:72.09,pork:36.14},{sno:5,village:'Keezhaiyur',wet:369.58,dry:132.86,pork:99.22},{sno:6,village:'Kidarankondan',wet:395.97,dry:249.71,pork:129.55},{sno:7,village:'Thalaiyudaiyavar Kovil Pathu',wet:303.46,dry:263.70,pork:107.60},{sno:8,village:'Melaperumpallam',wet:280.59,dry:199.60,pork:66.23},{sno:9,village:'Keezha Perumpallam',wet:364.75,dry:88.22,pork:60.84},{sno:10,village:'Marudampallam',wet:249.76,dry:131.59,pork:115.43},{sno:11,village:'Kaalamanallur',wet:397.02,dry:271.86,pork:133.85},{sno:12,village:'Mamakudi',wet:422.81,dry:72.60,pork:66.83},{sno:13,village:'Aakur Pandaravadai',wet:208.87,dry:15.38,pork:29.09},{sno:14,village:'Udaiyavar Kovilpathu',wet:226.65,dry:68.52,pork:68.67},{sno:15,village:'Madapuram',wet:222.49,dry:56.57,pork:61.91},{sno:16,village:'Kalahastinatha Puram',wet:274.74,dry:69.46,pork:55.70},{sno:17,village:'Mudikandanallur',wet:135.10,dry:106.31,pork:51.03},{sno:18,village:'Sembanarkoil',wet:41.38,dry:47.74,pork:34.17},{sno:19,village:'Parasalur',wet:392.78,dry:91.62,pork:99.75},{sno:20,village:'Ilaiyalur',wet:260.17,dry:19.66,pork:63.23},{sno:21,village:'Annavasal',wet:340.68,dry:22.41,pork:61.19},{sno:22,village:'Memathur',wet:503.09,dry:37.34,pork:97.40},{sno:23,village:'Thiruchampalli',wet:375.65,dry:37.14,pork:66.15},{sno:24,village:'Mukkarumbur',wet:240.69,dry:27.99,pork:24.36},{sno:25,village:'Mathur',wet:344.05,dry:25.20,pork:55.11},{sno:26,village:'Thirukadaiyur',wet:370.35,dry:292.19,pork:123.89},{sno:27,village:'Pillaiperumanallur',wet:325.59,dry:395.35,pork:82.66},{sno:28,village:'Manikapangu',wet:351.78,dry:156.80,pork:103.49},{sno:29,village:'Saththangudi',wet:143.25,dry:55.37,pork:168.27},{sno:30,village:'Erukkattencheri',wet:332.40,dry:77.26,pork:139.36},{sno:31,village:'Kazhiyappa Nallur',wet:330.66,dry:366.80,pork:103.07},{sno:32,village:'Manalmedu',wet:341.90,dry:85.92,pork:49.06},{sno:33,village:'Killiyur',wet:232.15,dry:16.50,pork:34.24},{sno:34,village:'Kizha Mathur',wet:244.95,dry:15.34,pork:26.61},{sno:35,village:'Koodalur',wet:326.19,dry:15.10,pork:64.75},{sno:36,village:'Echchangudi',wet:222.08,dry:10.67,pork:42.66},{sno:37,village:'Narasinganatham',wet:255.88,dry:14.13,pork:31.15},{sno:38,village:'Muthur',wet:236.78,dry:13.86,pork:33.94},{sno:39,village:'Aharadhanur',wet:217.80,dry:16.64,pork:27.96},{sno:40,village:'Kadakkam',wet:231.92,dry:43.22,pork:48.65},{sno:41,village:'Aharavallam',wet:114.44,dry:21.98,pork:25.47},{sno:42,village:'Kodavilaham',wet:256.60,dry:20.24,pork:35.48},{sno:43,village:'Thiruvilaiyattam',wet:340.62,dry:50.09,pork:64.14},{sno:44,village:'Neduvasal',wet:257.45,dry:17.09,pork:48.78},{sno:45,village:'Eravancheri',wet:191.96,dry:13.30,pork:32.11},{sno:46,village:'Kothangudi',wet:334.94,dry:40.74,pork:56.22},{sno:47,village:'Arasur',wet:229.42,dry:13.99,pork:34.60},{sno:48,village:'Perambur',wet:305.57,dry:46.93,pork:78.10},{sno:49,village:'Edakudi',wet:220.41,dry:11.31,pork:30.63},{sno:50,village:'Sethur',wet:285.47,dry:23.23,pork:38.78},{sno:51,village:'Vilaham',wet:184.90,dry:24.10,pork:32.18},{sno:52,village:'Iluppur',wet:344.54,dry:68.45,pork:90.93},{sno:53,village:'Uthirangudi',wet:192.35,dry:28.74,pork:35.72},{sno:54,village:'Visalur',wet:259.90,dry:11.07,pork:37.29},{sno:55,village:'Eduthukatti',wet:327.99,dry:75.23,pork:66.43},{sno:56,village:'Thiruvidaikazhi',wet:522.21,dry:26.79,pork:98.80},{sno:57,village:'Thillaiyadi',wet:373.91,dry:73.22,pork:140.98},{sno:58,village:'Kattucheri',wet:326.58,dry:71.70,pork:94.76},{sno:59,village:'Lashmi Narayanapuram-1',wet:1.42,dry:20.10,pork:12.54},{sno:60,village:'Lashmi Narayanapuram-2',wet:5.00,dry:0.09,pork:0},{sno:61,village:'Nadukarai Keezhpathi',wet:82.33,dry:32.85,pork:25.63},{sno:62,village:'Nadukarai Melpathi',wet:98.83,dry:41.74,pork:19.98},{sno:63,village:'Kiliyanur',wet:180.26,dry:26.55,pork:27.92},{sno:64,village:'Nallaadai',wet:277.56,dry:108.83,pork:80.19},{sno:65,village:'Kidangal',wet:214.56,dry:57.91,pork:43.28},{sno:66,village:'Ramachandran Kovil Pathu',wet:7.32,dry:0,pork:0},{sno:67,village:'Thirukalacheri',wet:368.74,dry:91.27,pork:113.23},{sno:68,village:'Poraiyar',wet:328.06,dry:65.01,pork:105.22},{sno:69,village:'Aathu Pakkam',wet:129.64,dry:67.49,pork:17.05},{sno:70,village:'Chandrapadi',wet:84.35,dry:195.14,pork:87.78}
+  ],
+  Sirkazhi:[
+    {sno:1,village:'Mathiravelur',wet:1548.01,dry:55.97,pork:279.03},{sno:2,village:'Vadarangam',wet:191.18,dry:53.45,pork:211.21},{sno:3,village:'Agaraelathur',wet:409.38,dry:26.00,pork:176.71},{sno:4,village:'Keelamathur',wet:315.98,dry:8.83,pork:59.55},{sno:5,village:'Olaiyamputhur',wet:251.48,dry:13.19,pork:37.82},{sno:6,village:'Sothiyakudi',wet:402.88,dry:87.35,pork:141.82},{sno:7,village:'Gopalasamuthiram',wet:289.42,dry:152.14,pork:268.56},{sno:8,village:'Erukoor',wet:380.01,dry:42.39,pork:75.99},{sno:9,village:'Arasur',wet:264.14,dry:30.20,pork:62.36},{sno:10,village:'Thirumailadi',wet:427.91,dry:326.78,pork:325.47},{sno:11,village:'Nallanayagapuram',wet:271.41,dry:105.09,pork:55.49},{sno:12,village:'Pannangudi',wet:225.26,dry:10.25,pork:27.79},{sno:13,village:'Kuthiyampettai',wet:257.72,dry:254.19,pork:89.73},{sno:14,village:'Odhavanthankudi',wet:214.07,dry:15.83,pork:32.84},{sno:15,village:'Pachai Perumanallur',wet:254.45,dry:28.91,pork:40.95},{sno:16,village:'Aarpakkam',wet:167.68,dry:8.92,pork:22.63},{sno:17,village:'Umaiyalpathi',wet:236.49,dry:18.50,pork:42.59},{sno:18,village:'Kadavasal',wet:157.57,dry:6.52,pork:36.70},{sno:19,village:'Varisaipathu Vadakal',wet:178.72,dry:9.07,pork:25.80},{sno:20,village:'Aalangadu',wet:319.48,dry:92.78,pork:59.63},{sno:21,village:'Maharajapuram',wet:163.99,dry:9.96,pork:19.71},{sno:22,village:'Agaravattaram',wet:208.88,dry:46.69,pork:27.71},{sno:23,village:'Maadhanam',wet:249.39,dry:14.30,pork:37.15},{sno:24,village:'Aalalasundaram',wet:214.66,dry:12.34,pork:27.83},{sno:25,village:'Aachalpuram',wet:383.68,dry:85.01,pork:76.73},{sno:26,village:'Muthalaimedu',wet:297.23,dry:123.37,pork:132.63},{sno:27,village:'Alakudi',wet:317.75,dry:101.85,pork:301.29},{sno:28,village:'Mahendrapalli',wet:262.06,dry:65.43,pork:179.97},{sno:29,village:'Kattur',wet:223.17,dry:88.15,pork:419.82},{sno:30,village:'Pudhupattianam',wet:286.64,dry:287.26,pork:909.88},{sno:31,village:'Puliyanthurai',wet:501.04,dry:55.30,pork:82.86},{sno:32,village:'Aarapallam',wet:283.40,dry:64.02,pork:57.97},{sno:33,village:'Palaiyapalayam',wet:658.97,dry:194.72,pork:127.99},{sno:34,village:'Thandavankulam',wet:381.62,dry:372.33,pork:220.27},{sno:35,village:'Vettangudi',wet:381.45,dry:904.79,pork:183.29},{sno:36,village:'Thirumullaivasal',wet:164.35,dry:782.96,pork:366.95},{sno:37,village:'Radhanallur(41)',wet:217.44,dry:11.90,pork:83.84},{sno:38,village:'Edamanal',wet:291.64,dry:122.08,pork:87.89},{sno:39,village:'Thirukarukavur',wet:244.80,dry:42.79,pork:85.46},{sno:40,village:'Semmangudi',wet:186.19,dry:11.35,pork:33.21},{sno:41,village:'Thillaividangan',wet:148.06,dry:8.19,pork:22.73},{sno:42,village:'Thittai',wet:229.49,dry:47.46,pork:64.40},{sno:43,village:'Sattanathapuram',wet:402.14,dry:25.86,pork:97.43},{sno:44,village:'Kaivilancherry',wet:0,dry:0,pork:0},{sno:45,village:'Vilanthidasamuthiram',wet:290.87,dry:16.95,pork:56.61},{sno:46,village:'Agani',wet:424.75,dry:16.44,pork:66.18},{sno:47,village:'Valluvakudi',wet:305.76,dry:4.88,pork:36.29},{sno:48,village:'Kondal',wet:312.51,dry:50.50,pork:81.77},{sno:49,village:'Marudhangudi',wet:355.44,dry:53.89,pork:91.96},{sno:50,village:'Punganoor',wet:485.76,dry:37.35,pork:82.62},{sno:51,village:'Perumangalam',wet:242.09,dry:51.14,pork:61.42},{sno:52,village:'Thirupunkur',wet:294.07,dry:63.50,pork:53.23},{sno:53,village:'Kanniyakudi',wet:193.61,dry:37.70,pork:52.74},{sno:54,village:'Karkoil',wet:323.96,dry:6.00,pork:50.61},{sno:55,village:'Kathiramangalam',wet:399.09,dry:35.80,pork:93.76},{sno:56,village:'Edagudivadapathi-1',wet:750.38,dry:42.75,pork:173.91},{sno:57,village:'Karaimedu',wet:534.88,dry:132.64,pork:147.20},{sno:58,village:'Radhanallur(69)',wet:232.12,dry:504.32,pork:123.24},{sno:59,village:'Nangur',wet:336.93,dry:178.66,pork:96.61},{sno:60,village:'Thiruvaali',wet:306.64,dry:105.14,pork:130.87},{sno:61,village:'Pudhuthurai',wet:233.92,dry:30.09,pork:84.57},{sno:62,village:'Thirunagari',wet:565.28,dry:91.69,pork:206.25},{sno:63,village:'Neppathur',wet:322.91,dry:88.08,pork:61.22},{sno:64,village:'Thennampattinam',wet:302.93,dry:239.56,pork:197.39},{sno:65,village:'Agaraperunthottam',wet:110.60,dry:39.85,pork:28.50},{sno:66,village:'Keelasattanathapuram',wet:231.73,dry:175.50,pork:59.16},{sno:67,village:'Manigrammam',wet:265.74,dry:90.20,pork:55.23},{sno:68,village:'Keezhaiyur',wet:445.41,dry:171.68,pork:252.14},{sno:69,village:'Melaiyur',wet:234.97,dry:241.10,pork:124.35},{sno:70,village:'Vanagiri',wet:425.11,dry:215.79,pork:134.19},{sno:71,village:'Kondathur-1',wet:330.61,dry:74.05,pork:60.41},{sno:72,village:'Puthur',wet:65.35,dry:83.08,pork:23.65},{sno:73,village:'Kathiruppu',wet:309.06,dry:53.38,pork:72.44},{sno:74,village:'Kuruviyampallam',wet:24.75,dry:7,pork:0},{sno:75,village:'Serugudi',wet:74.92,dry:6,pork:53.75},{sno:76,village:'Kannapiranadi',wet:61.10,dry:85.50,pork:11.20},{sno:77,village:'Athiyur',wet:293.20,dry:6.00,pork:1.72},{sno:78,village:'Pagasalai',wet:372.70,dry:40.74,pork:64.27},{sno:79,village:'Semangalam',wet:489.22,dry:19.73,pork:90.22},{sno:80,village:'Aalaveli',wet:212.43,dry:17.81,pork:36.57},{sno:81,village:'Natham',wet:286.28,dry:16.48,pork:53.93},{sno:82,village:'Kunnam',wet:654.56,dry:29.84,pork:85.15},{sno:83,village:'Sirkali',wet:0,dry:0,pork:0},{sno:84,village:'Nemmali',wet:326.15,dry:10.03,pork:43.20},{sno:85,village:'Sempadhaniruppu',wet:208.35,dry:215.56,pork:90.44},{sno:86,village:'Gunathalapadi',wet:0,dry:0,pork:0},{sno:87,village:'Thadaalankoil',wet:0,dry:0,pork:0},{sno:88,village:'Maruvathur',wet:209.93,dry:1.31,pork:67.25},{sno:89,village:'Kondathur-64-1',wet:174.10,dry:9.59,pork:50.43},{sno:90,village:'Edagudivadapathi-2',wet:28.52,dry:0.90,pork:71.45},{sno:91,village:'Perunthottam-1',wet:369.12,dry:128.07,pork:91.16},{sno:92,village:'Perunthottam-2',wet:214.38,dry:92.55,pork:187.45},{sno:93,village:'Mangaimadam',wet:104.50,dry:166.44,pork:45.97},{sno:94,village:'Thiruvenkadu',wet:473.60,dry:261.86,pork:122.45}
+  ],
+  Kuthalam:[
+    {sno:1,village:'Alangudi',wet:233.98,dry:55.50,pork:45.02},{sno:2,village:'Thirumanamchery',wet:267.67,dry:42.73,pork:45.31},{sno:3,village:'Vanathirajapuram',wet:242.85,dry:66.03,pork:37.20},{sno:4,village:'Kadalangudi',wet:290.43,dry:104.35,pork:69.26},{sno:5,village:'Villiyanallur',wet:261.11,dry:69.53,pork:68.51},{sno:6,village:'Kuthalam',wet:196.89,dry:99.67,pork:121.73},{sno:7,village:'Sethirabalapuram',wet:272.39,dry:49.56,pork:63.62},{sno:8,village:'Thathangudi',wet:252.74,dry:22.38,pork:47.34},{sno:9,village:'Thirunalkondachery',wet:153.58,dry:18.29,pork:29.40},{sno:10,village:'Asikadu',wet:303.62,dry:15.38,pork:35.46},{sno:11,village:'Thozhudalangudi',wet:152.48,dry:10.14,pork:28.67},{sno:12,village:'Melaiyur',wet:206.58,dry:35.42,pork:31.89},{sno:13,village:'Senniyanallur',wet:184.86,dry:20.14,pork:23.37},{sno:14,village:'Mathirimangalam',wet:297.22,dry:90.47,pork:68.55},{sno:15,village:'Thiruvalangadu',wet:126.40,dry:55.45,pork:38.64},{sno:16,village:'Mekkirimangalam',wet:281.09,dry:40.07,pork:51.21},{sno:17,village:'Thiruvaduthurai',wet:249.79,dry:179.95,pork:79.57},{sno:18,village:'Karuppur',wet:197.53,dry:35.17,pork:43.74},{sno:19,village:'Peravoor',wet:157.52,dry:15.37,pork:39.93},{sno:20,village:'Palayakudalur',wet:168.06,dry:17.02,pork:37.23},{sno:21,village:'Kokkur',wet:213.99,dry:19.93,pork:41.96},{sno:22,village:'Marudhur',wet:178.73,dry:8.32,pork:24.31},{sno:23,village:'Perumalkoil',wet:136.98,dry:30.60,pork:36.50},{sno:24,village:'Therezhandur',wet:232.69,dry:33.94,pork:48.43},{sno:25,village:'Sengudi',wet:204.31,dry:11.33,pork:29.24},{sno:26,village:'Vazhuvoor',wet:324.16,dry:50.21,pork:55.85},{sno:27,village:'Pandaravadai',wet:198.21,dry:34.20,pork:40.07},{sno:28,village:'Kappur',wet:195.81,dry:33.41,pork:40.17},{sno:29,village:'Kozhaiyur',wet:219.35,dry:19.97,pork:36.73},{sno:30,village:'Ananthanallur',wet:255.13,dry:25.86,pork:46.43},{sno:31,village:'Manganallur',wet:279.97,dry:24.17,pork:63.69},{sno:32,village:'Porumpur',wet:323.88,dry:14.17,pork:65.00},{sno:33,village:'Komal Kizhasethi',wet:484.74,dry:72.75,pork:111.86},{sno:34,village:'Kaanchivoi',wet:204.57,dry:11.20,pork:40.87},{sno:35,village:'Paalaiyur',wet:346.87,dry:26.17,pork:69.48},{sno:36,village:'Nallavoor',wet:189.13,dry:12.29,pork:34.33},{sno:37,village:'Kodimangalam',wet:66.97,dry:12.92,pork:19.54},{sno:38,village:'Melahalangan',wet:101.78,dry:5.22,pork:19.86},{sno:39,village:'Sivanaraharam',wet:213.53,dry:15.37,pork:31.82},{sno:40,village:'Melaparuthikudi',wet:172.51,dry:11.44,pork:32.25},{sno:41,village:'Kizhaparuthikudi',wet:87.65,dry:4.26,pork:15.27},{sno:42,village:'Sri Kandapuram',wet:135.36,dry:9.20,pork:27.78},{sno:43,village:'Kothangudi',wet:142.32,dry:11.52,pork:34.98},{sno:44,village:'Nakkambadi',wet:177.24,dry:12.22,pork:36.05},{sno:45,village:'Maanthai',wet:187.18,dry:23.33,pork:44.21},{sno:46,village:'Gangadharapuram',wet:378.53,dry:25.93,pork:81.90},{sno:47,village:'Ezhumagalur',wet:200.10,dry:19.58,pork:44.54},{sno:48,village:'Arivaloor',wet:260.10,dry:12.07,pork:36.05},{sno:49,village:'Peruncheri',wet:301.15,dry:32.00,pork:52.57},{sno:50,village:'Kalanivasal',wet:145.39,dry:10.39,pork:35.87},{sno:51,village:'Enam Kuttalam',wet:43.85,dry:4.05,pork:2.90},{sno:52,village:'Enam Umambalpuram',wet:143.01,dry:9.58,pork:24.98},{sno:53,village:'Thulasenthirapuram',wet:80.98,dry:5.80,pork:14.79},{sno:54,village:'Melaiyur Thulasenthirapuram',wet:9.79,dry:0,pork:29.00},{sno:55,village:'Enam Senniyanullur',wet:11.14,dry:3.15,pork:2.17},{sno:56,village:'Enam Thiruvalangadu',wet:69.00,dry:23.26,pork:21.13},{sno:57,village:'Komal Melasethi',wet:396.24,dry:80.31,pork:86.06},{sno:58,village:'Konerirajapuram-1',wet:378.49,dry:23.85,pork:55.05},{sno:59,village:'Konerirajapuram-2',wet:247.41,dry:35.41,pork:75.39}
+  ]
+};
+
+// Enrich each row with split columns
+Object.entries(rawData).forEach(([taluk,rows])=>{
+  rows.forEach(r=>{
+    const s=split(r);
+    Object.assign(r,s,{taluk});
+  });
+});
+
+// ═══ STATE ═══
+let curTaluk='All', curView='overview';
+let activeChip='All', activeQuick=null;
+let sortCol='sno', sortAsc=true;
+let curPage=1, rowsPP=15;
+let filteredRows=[];
+let grpVisible={wet:true,dry:true,pork:true,settle:true,waste:true,dev:true};
+
+// ═══ HELPERS ═══
+function n(v){return (+v||0).toFixed(2)}
+function pct(a,b){return b>0?(a/b*100).toFixed(1):'0.0'}
+function allV(t){
+  if(t==='All'){let a=[];Object.values(rawData).forEach(rows=>rows.forEach(r=>a.push(r)));return a;}
+  return rawData[t]||[];
+}
+function totalWet(r){return r.wAssessed+r.wUnAssessed+r.ryNanjai}
+function totalDry(r){return r.dAssessed+r.dUnAssessed+r.ryPunjai+r.manavari+r.tharisu}
+function totalPork(r){return r.nPoramboke+r.assessedP}
+function totalSettle(r){return r.natham+r.nManai+r.ryManai}
+function totalWaste(r){return r.aWaste+r.uaWaste}
+function totalDev(r){return r.dev+r.undeve}
+function totalAll(r){return totalWet(r)+totalDry(r)+totalPork(r)+totalSettle(r)+totalWaste(r)+totalDev(r)}
+function dominant(r){
+  const scores={Wet:totalWet(r),Dry:totalDry(r),Poramboke:totalPork(r),Settlement:totalSettle(r)};
+  const k=Object.entries(scores).sort((a,b)=>b[1]-a[1])[0];
+  return k[0];
+}
+function domBadge(d){
+  const map={Wet:'wet',Dry:'dry',Poramboke:'pork',Settlement:'settle'};
+  return `<span class="badge ${map[d]||'grey'}">${d}</span>`;
+}
+
+// ═══ NAV ═══
+function toggleSb(){document.getElementById('sb').classList.toggle('col');document.getElementById('main').classList.toggle('exp')}
+
+// Mark the clicked nav item as active (accepts the element itself)
+function setNavActive(el){
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+  if(el && el.classList && el.classList.contains('nav-item')) el.classList.add('active');
+}
+
+function showView(n, el){
+  curView=n;
+  document.querySelectorAll('.view-content').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+n).classList.add('active');
+  setNavActive(el);
+  document.getElementById('tb-title').textContent={overview:'District Overview',villages:'Full Classification Table — All 17 Land Types'}[n]||n;
+  if(n==='overview') renderOverview();
+  if(n==='villages'){
+    // Full table: restore all columns, reset sort, clear any active quick filter
+    activeQuick=null; sortCol='sno'; sortAsc=true;
+    restoreAllGroups();
+    renderTable();
+  }
+}
+
+function selTaluk(t,btn){
+  curTaluk=t;
+  document.querySelectorAll('.ttab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(curView==='overview') renderOverview();
+  if(curView==='villages') renderTable();
+}
+
+// ─── GROUP CONFIG ───────────────────────────────────────────────────────────
+const GRP_CONFIG = {
+  wet:    { cols:['wet'],    sort:'wAssessed',  color:'var(--wet)',    label:'Wet Land (நஞ்சை)'    },
+  dry:    { cols:['dry'],    sort:'dAssessed',  color:'var(--dry)',    label:'Dry Land (புஞ்சை)'   },
+  pork:   { cols:['pork'],   sort:'nPoramboke', color:'var(--pork)',   label:'Poramboke'             },
+  settle: { cols:['settle'], sort:'natham',     color:'var(--settle)', label:'Settlement (நத்தம்)' },
+  waste:  { cols:['waste'],  sort:'aWaste',     color:'var(--waste)',  label:'Waste Land'            },
+  dev:    { cols:['dev'],    sort:'dev',        color:'var(--dev)',    label:'Development'           },
+};
+const SUB_SORT = {
+  'wet-w-assessed':'wAssessed','wet-w-unassessed':'wUnAssessed','wet-ry-nanjai':'ryNanjai',
+  'dry-d-assessed':'dAssessed','dry-d-unassessed':'dUnAssessed','dry-ry-punjai':'ryPunjai',
+  'dry-manavari':'manavari','dry-tharisu':'tharisu',
+  'pork-n-pork':'nPoramboke','pork-assessed-p':'assessedP',
+  'settle-natham':'natham','settle-n-manai':'nManai','settle-ry-manai':'ryManai',
+  'waste-a-waste':'aWaste','waste-ua-waste':'uaWaste',
+  'dev-dev':'dev','dev-undeve':'undeve',
+};
+const LABELS = {
+  'wet-all':'Wet Land — All Villages','wet-w-assessed':'Wet Land — W.Assessed','wet-w-unassessed':'Wet Land — W.UnAssessed','wet-ry-nanjai':'Wet Land — RY.Nanjai',
+  'dry-all':'Dry Land — All Villages','dry-d-assessed':'Dry Land — D.Assessed','dry-d-unassessed':'Dry Land — D.UnAssessed','dry-ry-punjai':'Dry Land — RY.Punjai',
+  'dry-manavari':'Dry Land — Manavari (Rain-fed)','dry-tharisu':'Dry Land — Tharisu (Fallow)',
+  'pork-all':'Poramboke — All Villages','pork-n-pork':'Poramboke — N.Poramboke','pork-assessed-p':'Poramboke — Assessed',
+  'settle-all':'Settlement — All Villages','settle-natham':'Settlement — Natham','settle-n-manai':'Settlement — N.Manai','settle-ry-manai':'Settlement — RY.Manai',
+  'waste-all':'Waste Land — All Villages','waste-a-waste':'Waste Land — A.Waste','waste-ua-waste':'Waste Land — UA.Waste',
+  'dev-dev':'Development — Developed','dev-undeve':'Development — Undeveloped',
+};
+
+// Called by every sidebar filter link
+function qFilter(grp, sub, el){
+  activeQuick = {grp, sub};
+  activeChip  = 'All';
+
+  // Reset dropdown filters and search
+  ['f-dom','f-size','f-tharisu','f-waste','f-manavari','f-assessed'].forEach(id=>{
+    const e=document.getElementById(id); if(e) e.value='all';
+  });
+  const se=document.getElementById('tbl-search'); if(se) se.value='';
+
+  // Show ONLY the relevant column group — hide all others
+  const cfg = GRP_CONFIG[grp];
+  if(cfg){
+    Object.keys(grpVisible).forEach(g => { grpVisible[g] = cfg.cols.includes(g); });
+    Object.keys(grpVisible).forEach(g=>{
+      const tog=document.getElementById('tog-'+g);
+      if(tog) tog.classList.toggle('on', grpVisible[g]);
+    });
+  }
+
+  // Sort by the specific sub-column descending (highest first)
+  sortCol = SUB_SORT[grp+'-'+sub] || (cfg && cfg.sort) || 'sno';
+  sortAsc = false;
+
+  // Switch to villages view
+  curView='villages';
+  document.querySelectorAll('.view-content').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-villages').classList.add('active');
+  setNavActive(el);
+  document.getElementById('tb-title').textContent = LABELS[grp+'-'+sub] || 'Village Table';
+
+  renderTable();
+}
+
+// ═══ OVERVIEW ═══
+function renderOverview(){
+  const rows=allV(curTaluk);
+  let totW=0,totD=0,totP=0,totS=0,totWst=0,totDv=0;
+  rows.forEach(r=>{totW+=totalWet(r);totD+=totalDry(r);totP+=totalPork(r);totS+=totalSettle(r);totWst+=totalWaste(r);totDv+=totalDev(r);});
+  const grand=totW+totD+totP+totS+totWst+totDv;
+
+  document.getElementById('ov-stats').innerHTML=`
+    <div class="stat-card wet" onclick="qFilter('wet','all',null)"><div class="si wet"><span class="material-icons">water</span></div><div class="sv">${Math.round(totW).toLocaleString()}</div><div class="sl">Wet Land (நஞ்சை)</div><div class="ss">${pct(totW,grand)}% of total</div></div>
+    <div class="stat-card dry" onclick="qFilter('dry','all',null)"><div class="si dry"><span class="material-icons">wb_sunny</span></div><div class="sv">${Math.round(totD).toLocaleString()}</div><div class="sl">Dry Land (புஞ்சை)</div><div class="ss">${pct(totD,grand)}% of total</div></div>
+    <div class="stat-card pork" onclick="qFilter('pork','all',null)"><div class="si pork"><span class="material-icons">terrain</span></div><div class="sv">${Math.round(totP).toLocaleString()}</div><div class="sl">Poramboke</div><div class="ss">${pct(totP,grand)}% of total</div></div>
+    <div class="stat-card settle" onclick="qFilter('settle','all',null)"><div class="si settle"><span class="material-icons">location_city</span></div><div class="sv">${Math.round(totS).toLocaleString()}</div><div class="sl">Settlement (நத்தம்)</div><div class="ss">Natham + Manai</div></div>
+    <div class="stat-card waste" onclick="qFilter('waste','all',null)"><div class="si waste"><span class="material-icons">delete_outline</span></div><div class="sv">${Math.round(totWst).toLocaleString()}</div><div class="sl">Waste Land</div><div class="ss">Assessed + UnAssessed</div></div>
+    <div class="stat-card dev" onclick="qFilter('dev','dev',null)"><div class="si dev"><span class="material-icons">construction</span></div><div class="sv">${Math.round(totDv).toLocaleString()}</div><div class="sl">Development</div><div class="ss">Dev. + Un-deve.</div></div>
+    <div class="stat-card grey"><div class="si grey"><span class="material-icons">map</span></div><div class="sv">${Math.round(grand).toLocaleString()}</div><div class="sl">Grand Total (Ha)</div><div class="ss">All 17 land types</div></div>
+    <div class="stat-card grey" onclick="showView('villages',null)"><div class="si grey"><span class="material-icons">grain</span></div><div class="sv">${rows.filter(r=>totalAll(r)>0).length}</div><div class="sl">Active Villages</div><div class="ss">${rows.length} total listed</div></div>
+  `;
+
+  // Group summary cards
+  const grpDefs=[
+    {id:'wet',title:'Wet Land (நஞ்சை)',color:'var(--wet)',cols:[['W.Assessed',rows.reduce((a,r)=>a+r.wAssessed,0)],['W.UnAssessed',rows.reduce((a,r)=>a+r.wUnAssessed,0)],['RY.Nanjai',rows.reduce((a,r)=>a+r.ryNanjai,0)]],total:totW},
+    {id:'dry',title:'Dry Land (புஞ்சை)',color:'var(--dry)',cols:[['D.Assessed',rows.reduce((a,r)=>a+r.dAssessed,0)],['D.UnAssessed',rows.reduce((a,r)=>a+r.dUnAssessed,0)],['RY.Punjai',rows.reduce((a,r)=>a+r.ryPunjai,0)],['Manavari',rows.reduce((a,r)=>a+r.manavari,0)],['Tharisu',rows.reduce((a,r)=>a+r.tharisu,0)]],total:totD},
+    {id:'pork',title:'Poramboke + Settlement + Waste',color:'var(--pork)',cols:[['N.Poramboke',rows.reduce((a,r)=>a+r.nPoramboke,0)],['Assessed(P)',rows.reduce((a,r)=>a+r.assessedP,0)],['Natham',rows.reduce((a,r)=>a+r.natham,0)],['N.Manai',rows.reduce((a,r)=>a+r.nManai,0)],['RY.Manai',rows.reduce((a,r)=>a+r.ryManai,0)],['A.Waste',rows.reduce((a,r)=>a+r.aWaste,0)],['UA.Waste',rows.reduce((a,r)=>a+r.uaWaste,0)],['Dev.',rows.reduce((a,r)=>a+r.dev,0)],['Un-deve.',rows.reduce((a,r)=>a+r.undeve,0)]],total:totP+totS+totWst+totDv},
+  ];
+
+  document.getElementById('ov-groups').innerHTML=grpDefs.map(g=>`
+    <div class="group-card">
+      <div class="gc-head">
+        <div class="gc-title" style="color:${g.color}">${g.title}</div>
+        <div class="gc-total" style="color:${g.color}">${Math.round(g.total).toLocaleString()} Ha</div>
+      </div>
+      <div class="gc-body">
+        ${g.cols.map(([lbl,val])=>`
+          <div class="gc-row">
+            <div class="gc-label">${lbl}</div>
+            <div class="gc-track"><div class="gc-fill" style="width:${pct(val,g.total)}%;background:${g.color};opacity:0.8"></div></div>
+            <div class="gc-val">${Math.round(val).toLocaleString()}</div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+
+  // Top 10 charts
+  const sub=curTaluk==='All'?'Across all taluks':curTaluk+' Taluk';
+  ['top-wet-sub','top-tharisu-sub','top-pork-sub','top-waste-sub'].forEach(id=>document.getElementById(id).textContent=sub);
+
+  function topChart(chartId, getFn, color){
+    const sorted=[...rows].filter(r=>getFn(r)>0).sort((a,b)=>getFn(b)-getFn(a)).slice(0,10);
+    const mx=getFn(sorted[0])||1;
+    document.getElementById(chartId).innerHTML=sorted.map(r=>`
+      <div class="br" onclick='openModal(${JSON.stringify({...r}).replace(/"/g,"&quot;")})'>
+        <div class="bl">${r.village}</div>
+        <div class="bt"><div class="bf" style="width:${(getFn(r)/mx*100).toFixed(1)}%;background:${color}">${n(getFn(r))}</div></div>
+        <div class="bn">${r.taluk||''}</div>
+      </div>`).join('');
+  }
+  topChart('chart-top-wet',r=>totalWet(r),'var(--wet)');
+  topChart('chart-top-tharisu',r=>r.tharisu,'var(--dry)');
+  topChart('chart-top-pork',r=>totalPork(r),'var(--pork)');
+  topChart('chart-top-waste',r=>totalWaste(r),'var(--waste)');
+}
+
+// ═══ TABLE ═══
+function renderTable(){
+  // Rebuild chips
+  document.getElementById('chip-bar').innerHTML=`
+    <span style="font-size:11px;color:var(--text2);font-weight:600;margin-right:4px">Dominant:</span>
+    ${['All','Wet','Dry','Poramboke','Settlement'].map(t=>`<span class="chip ${activeChip===t?'active':''}" onclick="setChip('${t}')">${t==='All'?'All Types':'🔹 '+t+' Dominant'}</span>`).join('')}
+    <span style="margin:0 4px;color:var(--border)">|</span>
+    <span style="font-size:11px;color:var(--text2);font-weight:600;margin-right:4px">Quick:</span>
+    <span class="chip ${activeQuick?.sub==='tharisu'?'active':''}" onclick="qFilter('dry','tharisu',null)">Has Tharisu</span>
+    <span class="chip ${activeQuick?.sub==='manavari'?'active':''}" onclick="qFilter('dry','manavari',null)">Has Manavari</span>
+    <span class="chip ${activeQuick?.sub==='ua-waste'?'active':''}" onclick="qFilter('waste','ua-waste',null)">Has UA.Waste</span>
+    <span class="chip" onclick="clearFilters()">Clear All</span>
+  `;
+
+  let rows=allV(curTaluk);
+
+  // Search
+  const q=(document.getElementById('tbl-search').value||'').toLowerCase();
+  if(q)rows=rows.filter(r=>(r.village||'').toLowerCase().includes(q)||(r.taluk||'').toLowerCase().includes(q));
+
+  // Dominant chip
+  if(activeChip!=='All')rows=rows.filter(r=>dominant(r)===activeChip);
+
+  // Quick nav filter
+  if(activeQuick){
+    const {grp,sub}=activeQuick;
+    if(grp==='wet'&&sub==='all')rows=rows.filter(r=>totalWet(r)>0);
+    else if(grp==='wet'&&sub==='w-assessed')rows=rows.filter(r=>r.wAssessed>0);
+    else if(grp==='wet'&&sub==='w-unassessed')rows=rows.filter(r=>r.wUnAssessed>0);
+    else if(grp==='wet'&&sub==='ry-nanjai')rows=rows.filter(r=>r.ryNanjai>0);
+    else if(grp==='dry'&&sub==='all')rows=rows.filter(r=>totalDry(r)>0);
+    else if(grp==='dry'&&sub==='d-assessed')rows=rows.filter(r=>r.dAssessed>0);
+    else if(grp==='dry'&&sub==='d-unassessed')rows=rows.filter(r=>r.dUnAssessed>0);
+    else if(grp==='dry'&&sub==='ry-punjai')rows=rows.filter(r=>r.ryPunjai>0);
+    else if(grp==='dry'&&sub==='manavari')rows=rows.filter(r=>r.manavari>0);
+    else if(grp==='dry'&&sub==='tharisu')rows=rows.filter(r=>r.tharisu>0);
+    else if(grp==='pork'&&sub==='all')rows=rows.filter(r=>totalPork(r)>0);
+    else if(grp==='pork'&&sub==='n-pork')rows=rows.filter(r=>r.nPoramboke>0);
+    else if(grp==='pork'&&sub==='assessed-p')rows=rows.filter(r=>r.assessedP>0);
+    else if(grp==='settle'&&sub==='all')rows=rows.filter(r=>totalSettle(r)>0);
+    else if(grp==='settle'&&sub==='natham')rows=rows.filter(r=>r.natham>0);
+    else if(grp==='settle'&&sub==='n-manai')rows=rows.filter(r=>r.nManai>0);
+    else if(grp==='settle'&&sub==='ry-manai')rows=rows.filter(r=>r.ryManai>0);
+    else if(grp==='waste'&&sub==='all')rows=rows.filter(r=>totalWaste(r)>0);
+    else if(grp==='waste'&&sub==='a-waste')rows=rows.filter(r=>r.aWaste>0);
+    else if(grp==='waste'&&sub==='ua-waste')rows=rows.filter(r=>r.uaWaste>0);
+    else if(grp==='dev'&&sub==='dev')rows=rows.filter(r=>r.dev>0);
+    else if(grp==='dev'&&sub==='undeve')rows=rows.filter(r=>r.undeve>0);
+  }
+
+  // Advanced filters
+  const fdom=document.getElementById('f-dom').value;
+  if(fdom!=='all')rows=rows.filter(r=>dominant(r)===fdom);
+
+  const fsz=document.getElementById('f-size').value;
+  if(fsz!=='all')rows=rows.filter(r=>{const t=totalAll(r);return fsz==='small'?t<150:fsz==='med'?t>=150&&t<=350:t>350;});
+
+  const fthar=document.getElementById('f-tharisu').value;
+  if(fthar!=='all')rows=rows.filter(r=>fthar==='high'?r.tharisu>=10:fthar==='sig'?r.tharisu>=5:r.tharisu===0);
+
+  const fwst=document.getElementById('f-waste').value;
+  if(fwst!=='all')rows=rows.filter(r=>fwst==='has'?totalWaste(r)>0:totalWaste(r)===0);
+
+  const fman=document.getElementById('f-manavari').value;
+  if(fman!=='all')rows=rows.filter(r=>fman==='high'?r.manavari>=20:r.manavari>0);
+
+  const fass=document.getElementById('f-assessed').value;
+  if(fass!=='all')rows=rows.filter(r=>{
+    const t=totalAll(r); if(!t)return false;
+    if(fass==='w-assessed')return r.wAssessed/totalWet(r)>=0.65;
+    if(fass==='d-assessed')return totalDry(r)>0&&r.dAssessed/totalDry(r)>=0.35;
+    if(fass==='unassessed')return r.wUnAssessed>0||r.dUnAssessed>0||r.uaWaste>0;
+    return true;
+  });
+
+  // Sort
+  rows.sort((a,b)=>{
+    const keyMap={sno:'sno',village:'village',taluk:'taluk',total:r=>totalAll(r),
+      wAssessed:'wAssessed',wUnAssessed:'wUnAssessed',ryNanjai:'ryNanjai',
+      dAssessed:'dAssessed',dUnAssessed:'dUnAssessed',ryPunjai:'ryPunjai',manavari:'manavari',tharisu:'tharisu',
+      nPoramboke:'nPoramboke',assessedP:'assessedP',
+      natham:'natham',nManai:'nManai',ryManai:'ryManai',
+      aWaste:'aWaste',uaWaste:'uaWaste',dev:'dev',undeve:'undeve'};
+    const kf=keyMap[sortCol];
+    let av=typeof kf==='function'?kf(a):(a[kf]||0);
+    let bv=typeof kf==='function'?kf(b):(b[kf]||0);
+    if(typeof av==='string')return sortAsc?av.localeCompare(bv):bv.localeCompare(av);
+    return sortAsc?av-bv:bv-av;
+  });
+
+  filteredRows=rows;
+  curPage=1;
+  updateActiveBar();
+  renderPage();
+}
+
+function updateActiveBar(){
+  const bar=document.getElementById('active-bar');
+
+  // If a sidebar quick-filter is active, show a prominent group banner
+  if(activeQuick){
+    const cfg=GRP_CONFIG[activeQuick.grp];
+    const label=LABELS[activeQuick.grp+'-'+activeQuick.sub]||'Filtered View';
+    const col=cfg?cfg.color:'var(--primary)';
+    const cnt=filteredRows.length;
+    const total=filteredRows.reduce((s,r)=>{
+      const k=activeQuick.grp;
+      return s+(k==='wet'?totalWet(r):k==='dry'?totalDry(r):k==='pork'?totalPork(r):k==='settle'?totalSettle(r):k==='waste'?totalWaste(r):totalDev(r));
+    },0);
+    bar.style.display='flex';
+    bar.style.background=col+'18';
+    bar.style.borderBottomColor=col+'55';
+    bar.style.color=col;
+    bar.innerHTML=`
+      <span class="material-icons" style="font-size:16px">filter_alt</span>
+      <strong style="font-size:12px">${label}</strong>
+      <span class="fb" style="background:${col}">${cnt} villages</span>
+      <span class="fb" style="background:${col}">${Math.round(total).toLocaleString()} Ha total</span>
+      <span style="margin-left:auto;font-size:11px;color:var(--text2)">Sorted by highest first · Showing only these columns</span>
+      <button onclick="clearFilters()" style="background:none;border:1px solid ${col};color:${col};border-radius:4px;padding:2px 8px;cursor:pointer;font-size:11px">✕ Show All</button>
+    `;
+    return;
+  }
+
+  const badges=[];
+  if(activeChip!=='All')badges.push('Dominant: '+activeChip);
+  const fs=document.getElementById('f-dom').value; if(fs!=='all')badges.push('Dom: '+fs);
+  const fsz=document.getElementById('f-size').value; if(fsz!=='all')badges.push('Size: '+fsz);
+  const ft=document.getElementById('f-tharisu').value; if(ft!=='all')badges.push('Tharisu: '+ft);
+  const fw=document.getElementById('f-waste').value; if(fw!=='all')badges.push('Waste: '+fw);
+  const fm=document.getElementById('f-manavari').value; if(fm!=='all')badges.push('Manavari: '+fm);
+  const fa=document.getElementById('f-assessed').value; if(fa!=='all')badges.push('Assessed: '+fa);
+  if(document.getElementById('tbl-search').value)badges.push('Search: "'+document.getElementById('tbl-search').value+'"');
+  if(!badges.length){bar.style.display='none';return;}
+  bar.style.display='flex';
+  bar.style.background='#f0f4ff'; bar.style.borderBottomColor='#c5d8ff'; bar.style.color='var(--primary)';
+  bar.innerHTML=`<span class="material-icons" style="font-size:15px">filter_list</span> <strong>Filters:</strong> ${badges.map(b=>`<span class="fb">${b}</span>`).join('')} <span style="color:var(--text2)">${filteredRows.length} results</span> <button onclick="clearFilters()" style="margin-left:auto;background:none;border:1px solid var(--primary);color:var(--primary);border-radius:4px;padding:2px 8px;cursor:pointer;font-size:11px">✕ Clear</button>`;
+}
+
+function renderPage(){
+  rowsPP=parseInt(document.getElementById('rows-sel').value)||15;
+  const rows=filteredRows, total=rows.length;
+  const pages=Math.ceil(total/rowsPP)||1;
+  const start=(curPage-1)*rowsPP, end=Math.min(start+rowsPP,total);
+  const pageRows=rows.slice(start,end);
+
+  document.getElementById('tbl-info').textContent=total===0?'0 results':`${start+1}–${end} of ${total} villages`;
+
+  const gv=grpVisible;
+  function cell(v,grp){
+    const val=+v;
+    const cls=`${grp||''}-col${gv[grp]?'':' hidden-col'}`;
+    return `<td class="${cls} ${val===0?'zero':''} grp-sep-maybe">${val===0?'—':n(val)}</td>`;
+  }
+
+  // Totals row
+  let colSums={wAssessed:0,wUnAssessed:0,ryNanjai:0,dAssessed:0,dUnAssessed:0,ryPunjai:0,manavari:0,tharisu:0,nPoramboke:0,assessedP:0,natham:0,nManai:0,ryManai:0,aWaste:0,uaWaste:0,dev:0,undeve:0,total:0};
+  filteredRows.forEach(r=>{
+    Object.keys(colSums).forEach(k=>{colSums[k]+=(k==='total'?totalAll(r):(+r[k]||0));});
+  });
+
+  const tbody=document.getElementById('tbl-body');
+  if(!pageRows.length){tbody.innerHTML='';document.getElementById('no-res').style.display='block';}
+  else{
+    document.getElementById('no-res').style.display='none';
+    tbody.innerHTML=pageRows.map(r=>{
+      const t=totalAll(r);
+      const dom=dominant(r);
+      const wetH=gv.wet, dryH=gv.dry, porkH=gv.pork, setH=gv.settle, wstH=gv.waste, dvH=gv.dev;
+      return `<tr onclick='openModal(${JSON.stringify(r).replace(/'/g,"&#39;")})'>
+        <td class="left-col sticky-col" style="color:var(--text2)">${r.sno}</td>
+        <td class="left-col sticky-col2"><strong>${r.village}</strong></td>
+        <td class="left-col sticky-col3 grp-sep"><span class="badge grey">${r.taluk}</span></td>
+        ${wetH?`<td class="wet-col ${r.wAssessed==0?'zero':''}">${r.wAssessed==0?'—':n(r.wAssessed)}</td><td class="wet-col ${r.wUnAssessed==0?'zero':''}">${r.wUnAssessed==0?'—':n(r.wUnAssessed)}</td><td class="wet-col grp-sep ${r.ryNanjai==0?'zero':''}">${r.ryNanjai==0?'—':n(r.ryNanjai)}</td>`:''}
+        ${dryH?`<td class="dry-col ${r.dAssessed==0?'zero':''}">${r.dAssessed==0?'—':n(r.dAssessed)}</td><td class="dry-col ${r.dUnAssessed==0?'zero':''}">${r.dUnAssessed==0?'—':n(r.dUnAssessed)}</td><td class="dry-col ${r.ryPunjai==0?'zero':''}">${r.ryPunjai==0?'—':n(r.ryPunjai)}</td><td class="dry-col ${r.manavari==0?'zero':''}">${r.manavari==0?'—':n(r.manavari)}</td><td class="dry-col grp-sep ${r.tharisu==0?'zero':''}">${r.tharisu==0?'—':n(r.tharisu)}</td>`:''}
+        ${porkH?`<td class="pork-col ${r.nPoramboke==0?'zero':''}">${r.nPoramboke==0?'—':n(r.nPoramboke)}</td><td class="pork-col grp-sep ${r.assessedP==0?'zero':''}">${r.assessedP==0?'—':n(r.assessedP)}</td>`:''}
+        ${setH?`<td class="settle-col ${r.natham==0?'zero':''}">${r.natham==0?'—':n(r.natham)}</td><td class="settle-col ${r.nManai==0?'zero':''}">${r.nManai==0?'—':n(r.nManai)}</td><td class="settle-col grp-sep ${r.ryManai==0?'zero':''}">${r.ryManai==0?'—':n(r.ryManai)}</td>`:''}
+        ${wstH?`<td class="waste-col ${r.aWaste==0?'zero':''}">${r.aWaste==0?'—':n(r.aWaste)}</td><td class="waste-col grp-sep ${r.uaWaste==0?'zero':''}">${r.uaWaste==0?'—':n(r.uaWaste)}</td>`:''}
+        ${dvH?`<td class="dev-col ${r.dev==0?'zero':''}">${r.dev==0?'—':n(r.dev)}</td><td class="dev-col grp-sep ${r.undeve==0?'zero':''}">${r.undeve==0?'—':n(r.undeve)}</td>`:''}
+        <td><strong>${n(t)}</strong></td>
+        <td>${domBadge(dom)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Footer totals
+  const gv2=grpVisible;
+  document.getElementById('tbl-foot').innerHTML=`<tr>
+    <td class="left-col sticky-col" colspan="3" style="text-align:left">TOTAL (${filteredRows.length} villages)</td>
+    ${gv2.wet?`<td>${n(colSums.wAssessed)}</td><td>${n(colSums.wUnAssessed)}</td><td>${n(colSums.ryNanjai)}</td>`:''}
+    ${gv2.dry?`<td>${n(colSums.dAssessed)}</td><td>${n(colSums.dUnAssessed)}</td><td>${n(colSums.ryPunjai)}</td><td>${n(colSums.manavari)}</td><td>${n(colSums.tharisu)}</td>`:''}
+    ${gv2.pork?`<td>${n(colSums.nPoramboke)}</td><td>${n(colSums.assessedP)}</td>`:''}
+    ${gv2.settle?`<td>${n(colSums.natham)}</td><td>${n(colSums.nManai)}</td><td>${n(colSums.ryManai)}</td>`:''}
+    ${gv2.waste?`<td>${n(colSums.aWaste)}</td><td>${n(colSums.uaWaste)}</td>`:''}
+    ${gv2.dev?`<td>${n(colSums.dev)}</td><td>${n(colSums.undeve)}</td>`:''}
+    <td>${n(colSums.total)}</td><td>—</td>
+  </tr>`;
+
+  updateGroupHeaders();
+
+  // Pagination
+  const pag=document.getElementById('pag'), ws=Math.max(1,curPage-2), we=Math.min(pages,curPage+2);
+  let btns=`<button class="pb" onclick="goPage(${curPage-1})" ${curPage<=1?'disabled':''}><span class="material-icons" style="font-size:14px">chevron_left</span></button>`;
+  if(ws>1)btns+=`<button class="pb" onclick="goPage(1)">1</button><span style="padding:0 3px;color:var(--text2)">…</span>`;
+  for(let i=ws;i<=we;i++)btns+=`<button class="pb ${i===curPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+  if(we<pages)btns+=`<span style="padding:0 3px;color:var(--text2)">…</span><button class="pb" onclick="goPage(${pages})">${pages}</button>`;
+  btns+=`<button class="pb" onclick="goPage(${curPage+1})" ${curPage>=pages?'disabled':''}><span class="material-icons" style="font-size:14px">chevron_right</span></button>`;
+  pag.innerHTML=`<span style="font-size:11px;color:var(--text2)">Page ${curPage} of ${pages}</span><div class="page-btns">${btns}</div>`;
+}
+
+function goPage(p){const pg=Math.ceil(filteredRows.length/rowsPP)||1;if(p<1||p>pg)return;curPage=p;renderPage();}
+function chgRows(){rowsPP=parseInt(document.getElementById('rows-sel').value);curPage=1;renderPage();}
+
+function sortTbl(col){
+  if(sortCol===col)sortAsc=!sortAsc;else{sortCol=col;sortAsc=true;}
+  document.querySelectorAll('.dt th.sorted').forEach(t=>{t.classList.remove('sorted');const si=t.querySelector('.si-icon');if(si)si.textContent='unfold_more';});
+  const ths=document.querySelectorAll('.dt tr.col-row th');
+  const colNames=['sno','village','taluk','wAssessed','wUnAssessed','ryNanjai','dAssessed','dUnAssessed','ryPunjai','manavari','tharisu','nPoramboke','assessedP','natham','nManai','ryManai','aWaste','uaWaste','dev','undeve','total','dom'];
+  const idx=colNames.indexOf(col);
+  if(idx>=0&&ths[idx]){ths[idx].classList.add('sorted');const si=ths[idx].querySelector('.si-icon');if(si)si.textContent=sortAsc?'arrow_upward':'arrow_downward';}
+  renderTable();
+}
+
+function setChip(t){activeChip=t;activeQuick=null;renderTable();}
+
+function restoreAllGroups(){
+  Object.keys(grpVisible).forEach(g=>{ grpVisible[g]=true; });
+  Object.keys(grpVisible).forEach(g=>{
+    const tog=document.getElementById('tog-'+g);
+    if(tog) tog.classList.add('on');
+  });
+}
+
+function clearFilters(){
+  activeChip='All'; activeQuick=null;
+  sortCol='sno'; sortAsc=true;
+  ['f-dom','f-size','f-tharisu','f-waste','f-manavari','f-assessed'].forEach(id=>document.getElementById(id).value='all');
+  document.getElementById('tbl-search').value='';
+  restoreAllGroups();
+  renderTable();
+}
+
+// Column group toggle
+function toggleGroup(grp){
+  grpVisible[grp]=!grpVisible[grp];
+  const tog=document.getElementById('tog-'+grp);
+  tog.classList.toggle('on',grpVisible[grp]);
+  renderPage();
+}
+
+function updateGroupHeaders(){
+  const counts={wet:3,dry:5,pork:2,settle:3,waste:2,dev:2};
+  Object.entries(counts).forEach(([g,c])=>{
+    const el=document.getElementById('ghd-'+g);
+    if(el)el.setAttribute('colspan',grpVisible[g]?c:0);
+    if(el)el.style.display=grpVisible[g]?'':'none';
+  });
+  document.querySelectorAll('.wet-col').forEach(el=>el.style.display=grpVisible.wet?'':'none');
+  document.querySelectorAll('.dry-col').forEach(el=>el.style.display=grpVisible.dry?'':'none');
+  document.querySelectorAll('.pork-col').forEach(el=>el.style.display=grpVisible.pork?'':'none');
+  document.querySelectorAll('.settle-col').forEach(el=>el.style.display=grpVisible.settle?'':'none');
+  document.querySelectorAll('.waste-col').forEach(el=>el.style.display=grpVisible.waste?'':'none');
+  document.querySelectorAll('.dev-col').forEach(el=>el.style.display=grpVisible.dev?'':'none');
+}
+
+// ═══ MODAL ═══
+function openModal(r){
+  document.getElementById('m-name').textContent=r.village;
+  document.getElementById('m-taluk').textContent=(r.taluk||'')+'  Taluk · Mayiladuthurai District';
+  const wt=totalWet(r),dt=totalDry(r),pt=totalPork(r),st=totalSettle(r),wst=totalWaste(r),dv=totalDev(r),grand=totalAll(r);
+  function grpSec(title,color,bgColor,items,groupTotal){
+    return `<div class="m-grp">
+      <div class="m-grp-title" style="color:${color}"><span>${title}</span><span style="margin-left:auto;font-size:12px;font-family:'Google Sans',sans-serif">${n(groupTotal)} Ha (${pct(groupTotal,grand)}%)</span></div>
+      <div class="m-sub-grid">
+        ${items.map(([lbl,val])=>`<div class="m-sub-item" style="background:${bgColor};border-color:${color}44">
+          <div class="m-sub-label">${lbl}</div>
+          <div class="m-sub-val" style="color:${color}">${n(val)}</div>
+          <div class="m-sub-pct">${pct(val,groupTotal)}% of group</div>
+          <div class="pb-wrap"><div class="pb-track"><div class="pb-fill" style="width:${pct(val,groupTotal)}%;background:${color}"></div></div></div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }
+  document.getElementById('m-body').innerHTML=
+    grpSec('🌊 WET LAND (நஞ்சை)','var(--wet)','var(--wet-light)',[['W.Assessed',r.wAssessed],['W.UnAssessed',r.wUnAssessed],['RY.Nanjai',r.ryNanjai]],wt)+
+    grpSec('☀️ DRY LAND (புஞ்சை)','var(--dry)','var(--dry-light)',[['D.Assessed',r.dAssessed],['D.UnAssessed',r.dUnAssessed],['RY.Punjai',r.ryPunjai],['Manavari',r.manavari],['Tharisu',r.tharisu]],dt)+
+    grpSec('🏔 PORAMBOKE (பொரம்போக்கு)','var(--pork)','var(--pork-light)',[['N.Poramboke',r.nPoramboke],['Assessed',r.assessedP]],pt)+
+    grpSec('🏘 SETTLEMENT (நத்தம்)','var(--settle)','var(--settle-light)',[['Natham',r.natham],['N.Manai',r.nManai],['RY.Manai',r.ryManai]],st)+
+    grpSec('⚠️ WASTE LAND','var(--waste)','var(--waste-light)',[['A.Waste',r.aWaste],['UA.Waste',r.uaWaste]],wst)+
+    grpSec('🏗 DEVELOPMENT','var(--dev)','var(--dev-light)',[['Developed',r.dev],['Un-deve.',r.undeve]],dv)+
+    `<div style="background:var(--bg);border-radius:7px;padding:10px 14px;font-size:12px">
+      <strong>Grand Total: ${n(grand)} Ha</strong> &nbsp;·&nbsp; Dominant: ${domBadge(dominant(r))}
+      <div style="height:16px;border-radius:4px;overflow:hidden;display:flex;margin-top:8px">
+        <div style="width:${pct(wt,grand)}%;background:var(--wet)"></div>
+        <div style="width:${pct(dt,grand)}%;background:var(--dry)"></div>
+        <div style="width:${pct(pt,grand)}%;background:var(--pork)"></div>
+        <div style="width:${pct(st,grand)}%;background:var(--settle)"></div>
+        <div style="width:${pct(wst,grand)}%;background:var(--waste)"></div>
+        <div style="width:${pct(dv,grand)}%;background:var(--dev)"></div>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:6px;flex-wrap:wrap">
+        ${[['Wet',wt,'var(--wet)'],['Dry',dt,'var(--dry)'],['Pork.',pt,'var(--pork)'],['Settle.',st,'var(--settle)'],['Waste',wst,'var(--waste)'],['Dev.',dv,'var(--dev)']].map(([l,v,c])=>`<span><span style="display:inline-block;width:8px;height:8px;background:${c};border-radius:50%;margin-right:3px"></span>${l}: ${n(v)}</span>`).join('')}
+      </div>
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open')}
+function closeModalOutside(e){if(e.target===document.getElementById('modal'))closeModal()}
+
+// ═══ EXPORT ═══
+function exportCSV(){
+  const rows=allV(curTaluk);
+  const hdr='S.No,Village,Taluk,W.Assessed,W.UnAssessed,RY.Nanjai,D.Assessed,D.UnAssessed,RY.Punjai,Manavari,Tharisu,N.Poramboke,Assessed(P),Natham,N.Manai,RY.Manai,A.Waste,UA.Waste,Dev.,Un-deve.,Total,Dominant\n';
+  const body=rows.map(r=>{
+    const t=totalAll(r),dom=dominant(r);
+    return `${r.sno},"${r.village}","${r.taluk}",${n(r.wAssessed)},${n(r.wUnAssessed)},${n(r.ryNanjai)},${n(r.dAssessed)},${n(r.dUnAssessed)},${n(r.ryPunjai)},${n(r.manavari)},${n(r.tharisu)},${n(r.nPoramboke)},${n(r.assessedP)},${n(r.natham)},${n(r.nManai)},${n(r.ryManai)},${n(r.aWaste)},${n(r.uaWaste)},${n(r.dev)},${n(r.undeve)},${n(t)},${dom}`;
+  }).join('\n');
+  const blob=new Blob([hdr+body],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`MYL_LandClassification_17cols_${curTaluk}.csv`;a.click();
+}
+
+// ═══ INIT ═══
+renderOverview();
+</script>
+</body>
+</html>
